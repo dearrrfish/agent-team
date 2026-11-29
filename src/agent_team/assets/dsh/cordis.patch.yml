@@ -55,6 +55,7 @@
                 config:
                   provider: spawn
                   toolName: subagent
+                  modelSelection: true
                   allowedAgentPresets:
                     - agent-team-explorer
                     - agent-team-design-agent

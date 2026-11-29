@@ -68,7 +68,9 @@ isolated profile. The bundle declares `agent-team-coordinator`,
 session. It mounts the native `ask_user_question` and `skill` tools. The profile
 must provide the user-questions service and a client answerer for structured
 questions. The coordinator delegates through the native fresh spawn tool with
-an explicit worker preset and a separate instance name for each child. The
+an explicit worker preset and a separate instance name for each child. Its
+`modelSelection` setting lets each call request a model and reasoning effort
+permitted by the host. The
 explorer, design agent, and reviewer expose read-only repository tools. All six
 presets keep `read_image` available when the host mounts attachments and the
 active model route supports image input. The `role-policy` plugin admits

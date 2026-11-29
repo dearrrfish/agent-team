@@ -131,6 +131,7 @@ class CliTests(unittest.TestCase):
             for role, preset in presets.items():
                 with self.subTest(role=role):
                     self.assertEqual(ask_user_plugin in preset, role == "coordinator")
+                    self.assertEqual("modelSelection: true" in preset, role == "coordinator")
                     self.assertEqual("write: false" in preset, role in read_only_roles)
                     self.assertEqual("edit: false" in preset, role in read_only_roles)
                     self.assertNotIn("readImage: false", preset)
@@ -158,7 +159,7 @@ import { pathToFileURL } from 'node:url';
 const { apply } = await import(pathToFileURL(process.argv[1]).href);
 const shellTool = process.platform === 'win32' ? 'pwsh' : 'bash';
 const deliveryCoordinatorTools = [
-  'delivery_status', 'delivery_propose', 'delivery_execute', 'delivery_import_run',
+  'delivery_status', 'delivery_tasks', 'delivery_propose', 'delivery_execute', 'delivery_import_preview',
 ];
 const deliveryChildTools = [
   'delivery_list', 'delivery_mkdir', 'delivery_read', 'delivery_write', 'delivery_review_evidence',
@@ -169,7 +170,7 @@ function createHarness(config) {
     'read', 'read_image', 'glob', 'grep', 'edit', 'write', shellTool, 'job_list', 'job_output', 'job_kill',
     'web_search', 'web_fetch', 'ask_user_question', 'skill', 'subagent', 'list_agents', 'send_message',
     'wait_agent', 'team_task_create', 'team_task_list', 'team_task_get', 'team_task_update',
-    ...deliveryCoordinatorTools, ...deliveryChildTools, 'todo_write', 'apply_patch', 'custom_status',
+    ...deliveryCoordinatorTools, ...deliveryChildTools, 'structured_output', 'todo_write', 'apply_patch', 'custom_status',
   ];
   const denied = new Set();
   const listeners = new Map();
@@ -221,7 +222,7 @@ for (const tool of deliveryCoordinatorTools) {
   assert.equal(coord.denied.has(tool), false, `coordinator should expose ${tool}`);
   assert.equal(coord.guard(tool), undefined, `coordinator should allow ${tool}`);
 }
-for (const tool of [...deliveryChildTools, 'todo_write', 'apply_patch']) {
+for (const tool of [...deliveryChildTools, 'structured_output', 'todo_write', 'apply_patch']) {
   assert.equal(coord.denied.has(tool), true, `coordinator should hide ${tool}`);
   assert.match(coord.guard(tool), /unavailable/);
 }
@@ -243,7 +244,7 @@ for (const tool of deliveryCoordinatorTools) {
 
 for (const workerRole of ['explorer', 'design-agent', 'implementer', 'ops', 'reviewer']) {
   const worker = createHarness({ role: workerRole });
-  for (const tool of [...deliveryCoordinatorTools, ...deliveryChildTools]) {
+  for (const tool of [...deliveryCoordinatorTools, ...deliveryChildTools, 'structured_output']) {
     assert.equal(worker.denied.has(tool), true, `${workerRole} should hide ${tool}`);
     assert.match(worker.guard(tool), /unavailable/);
   }
