@@ -19,6 +19,12 @@ Link each imported task that needs managed delivery with `teamTaskId` and prepar
 a new plan for approval against the current worktree. The source reports remain
 historical evidence.
 
+For read-only discovery tasks managed by `dsh-delivery`, propose a plan with
+`"mode": "explore"` (omitting `writeScope` and `checks`) to run the read-only
+`explorer` role (`dsh-delivery-explorer`, resolved from `agent-team-explorer`).
+Delivery plans that need discovery before implementation can set
+`"exploreFirst": true` so `explorer` findings feed into `writer`.
+
 Only when the current host is known to be outside DSH and the current workflow
 is managed by Agent Teams CLI, read
 [the Agent Teams CLI workflow](references/agent-team-workflow.md).

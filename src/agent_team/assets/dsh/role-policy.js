@@ -5,7 +5,7 @@ const readTools = ['read', 'read_image', 'glob', 'grep'];
 const webTools = ['web_search', 'web_fetch'];
 const shell = process.platform === 'win32' ? 'pwsh' : 'bash';
 const writeTools = [...readTools, 'edit', 'write', shell, 'job_list', 'job_output', 'job_kill'];
-// Match the managed delivery tool surface. `delivery_read` is shared by writer, ops and reviewer.
+// Match the managed delivery tool surface. `delivery_list` and `delivery_read` are shared with explorer, writer, ops, and reviewer.
 const deliveryChildTools = new Set([
   'delivery_list', 'delivery_mkdir', 'delivery_read', 'delivery_write', 'delivery_review_evidence',
 ]);

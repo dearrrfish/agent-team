@@ -21,7 +21,10 @@ provider readiness still govern tool access. `role-policy` allows non-child
 `delivery_*` tools on `agent-team-coordinator` by default (`allowDeliveryTools`,
 `extraTools`, and `extraToolPrefixes` can customize per-role access) while
 keeping `delivery_list`, `delivery_mkdir`, `delivery_read`, `delivery_write`,
-and `delivery_review_evidence` restricted to `dsh-delivery` child presets.
+and `delivery_review_evidence` restricted to `dsh-delivery` child presets
+(`dsh-delivery-{explorer,writer,ops,reviewer}`), while `dsh-delivery` resolves
+compatible `agent-team-*` personas (including `agent-team-explorer` ->
+`dsh-delivery-explorer`).
 
 1. Start with a disposable DSH profile. In **Plugins**, add the absolute path
    of this local bundle directory. Open a fresh session and verify all six

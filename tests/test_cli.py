@@ -233,7 +233,8 @@ assert.equal(coord.guard('delivery_late'), undefined);
 assert.equal(coord.denied.has('blocked_late'), true);
 assert.match(coord.guard('blocked_late'), /unavailable/);
 assert.equal(coord.guard('subagent', { agent_preset: 'agent-team-explorer' }), undefined);
-assert.match(coord.guard('subagent', { agent_preset: 'delivery-v1-writer' }), /agent_preset/);
+assert.match(coord.guard('subagent', { agent_preset: 'dsh-delivery-writer' }), /agent_preset/);
+assert.match(coord.guard('subagent', { agent_preset: 'dsh-delivery-explorer' }), /agent_preset/);
 assert.match(coord.guard('subagent', {}), /agent_preset/);
 
 const optOutCoord = createHarness({ role: 'coordinator', allowDeliveryTools: false });

@@ -2,7 +2,7 @@
 
 Agent Teams skills supply guidance for planning, coordination, and review in
 DeepSeek Harness (DSH). DSH and its presets select and spawn agents.
-`dsh.agentTeams` manages shared tasks. `dsh-delivery` manages the single-task
+`dsh.agentTeams` manages shared tasks. `dsh-delivery` manages the per-task
 plan, execution receipts, review, and final acceptance. A Team task ID is
 only a reference for delivery.
 
@@ -77,7 +77,11 @@ active model route supports image input. The `role-policy` plugin admits
 non-child `delivery_*` coordinator tools for `agent-team-coordinator` by
 default and reserves `allowDeliveryTools`, `extraTools`, and
 `extraToolPrefixes` config overrides while blocking delivery child tools on all
-Agent Teams presets.
+Agent Teams presets. Meanwhile, `dsh-delivery` resolves compatible installed
+`agent-team-*` presets (including `agent-team-explorer` for read-only managed
+discovery under `dsh-delivery-explorer`, `agent-team-implementer`,
+`agent-team-ops`, and `agent-team-reviewer`) while keeping delivery child tools
+blocked on unmanaged `agent-team-*` presets.
 
 The `team.toml` flag controls native client files. Preset deployment is a
 separate step in DSH. To upgrade an earlier bundle, install the new bundle
