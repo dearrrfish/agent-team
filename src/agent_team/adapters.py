@@ -278,16 +278,20 @@ def _render_agent(target: str, role: RoleDefinition, profile: TargetProfile, pre
 
 
 def load_skills(config: TeamConfig, root: Path) -> tuple[tuple[PurePosixPath, str], ...]:
+    return load_builtin_skills(dsh_compatibility=config.dsh_compatibility)
+
+
+def load_builtin_skills(*, dsh_compatibility: bool) -> tuple[tuple[PurePosixPath, str], ...]:
     cli_workflows = ("team-coordinate", "team-ops", "team-plan", "team-review", "team-status", "team-workflow")
     compatible = (*cli_workflows, "team-docs")
-    variant_root = ("dsh", "skills") if config.dsh_compatibility else ("skills",)
+    variant_root = ("dsh", "skills") if dsh_compatibility else ("skills",)
     files = {
         PurePosixPath(skill, "SKILL.md"): asset_text(*variant_root, skill, "SKILL.md")
         for skill in compatible
     }
     for skill in ("team-debug", "team-research"):
         files[PurePosixPath(skill, "SKILL.md")] = asset_text("skills", skill, "SKILL.md")
-    if config.dsh_compatibility:
+    if dsh_compatibility:
         for skill in cli_workflows:
             reference = PurePosixPath(skill, "references", "agent-team-workflow.md")
             files[reference] = asset_text("skills", *reference.parts)

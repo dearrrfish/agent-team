@@ -6,24 +6,14 @@ description: Select and operate the smallest adequate agent-team workflow tier.
 
 ## DeepSeek Harness (DSH)
 
-In a DSH session, use the smallest useful scope, clear ownership, bounded work,
-and evidence-based handoff as planning guidance. DSH and its presets own
-subagent spawning and recovery. `dsh.agentTeams` owns task coordination, and
-`dsh-delivery` owns the per-task delivery lifecycle.
+In a DSH session, work directly for small changes. Delegate bounded work when
+parallel discovery, independent implementation, or review adds value. Use the
+native Team board for shared tasks and the native `subagent` tool to start
+workers. Load `team-coordinate` for role selection and the task lifecycle.
 
-To continue an existing Agent Teams run, enable the native Team with `/team on`
-and preview its slug with `delivery_import_preview` or `/delivery import-preview`.
-Show the unfinished tasks, dependencies, and historical evidence. Ask the user to
-run `/delivery import <slug> <sourceVersion>` with the digest in the preview.
-Link each imported task that needs managed delivery with `teamTaskId` and prepare
-a new plan for approval against the current worktree. The source reports remain
-historical evidence.
-
-For read-only discovery tasks managed by `dsh-delivery`, propose a plan with
-`"mode": "explore"` (omitting `writeScope` and `checks`) to run the read-only
-`explorer` role (`dsh-delivery-explorer`, resolved from `agent-team-explorer`).
-Delivery plans that need discovery before implementation can set
-`"exploreFirst": true` so `explorer` findings feed into `writer`.
+When continuing work from a prior run, use its plan and reports as context.
+Recheck unfinished work against the current workspace and record the remaining
+scope, dependencies, and evidence on the native board.
 
 Only when the current host is known to be outside DSH and the current workflow
 is managed by Agent Teams CLI, read

@@ -15,6 +15,7 @@ from agent_team import __version__
 from agent_team.adapters import (
     _mapped_dispatch_role,
     _mapped_role,
+    load_builtin_skills,
     load_skills,
     render_target,
     write_rendered,
@@ -640,6 +641,8 @@ def _dsh_scaffold(output: Path) -> int:
         "README.md", "icon.svg", "locale/en.json", "locale/zh.json",
     )
     files = {PurePosixPath(path): asset_text("dsh", *PurePosixPath(path).parts) for path in paths}
+    for path, content in load_builtin_skills(dsh_compatibility=True):
+        files[PurePosixPath("skills", path)] = content
     written = write_rendered(output, files)
     print(f"rendered {len(written)} DSH preset bundle files into {output.resolve()}")
     return 0

@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Agent Teams 角色预设",
-    "description": "为 DeepSeek Harness 提供六个 Agent Teams 角色预设。协调员自带工具，包括技能加载与原生派发。"
+    "description": "提供六个角色预设和共享技能，指导 DeepSeek Harness 原生 Agent Teams 按角色派发任务。"
   }
 }

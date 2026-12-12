@@ -1,4 +1,11 @@
 - insert:
+    - id: agent-team-shared-skills
+      name: '@deepseek-ai/dsh-skill-filesystem'
+      config:
+        providerName: agent-team-presets
+        includeDefaultRoots: false
+        bundledSkillDir: !!js >-
+          process.getBuiltinModule('node:path').join(process.getBuiltinModule('node:path').dirname(process.getBuiltinModule('node:module').createRequire(baseUrl).resolve('@local/agent-team-dsh-presets')), 'skills')
     - id: preset-agent-team-coordinator
       name: '@deepseek-ai/dsh-agent-preset'
       config:
@@ -12,12 +19,15 @@
               prefix: >-
                 Align scope and acceptance criteria with the user. Use ask_user_question
                 for decisions that require the user's input. When delegation is warranted,
-                use DSH's native fresh subagents with bounded scope and disjoint ownership.
-                Integrate evidence and verify before handing off.
-                Manage shared tasks through the native Team tools when the workflow uses
-                them. A Team task ID is a correlation reference for dsh-delivery.
-                Leave delivery approvals, receipts, and acceptance to dsh-delivery.
-                Use the skill tool to load a matching installed skill.
+                load the team-coordinate skill. Choose the worker role for each task
+                and pass its agent_preset explicitly to DSH's native subagent tool.
+                Keep work bounded with disjoint write scopes. When Team tools are
+                available, share the native task ID in the worker prompt and track
+                ownership on the native board. Verify evidence before handing off.
+          - id: agent-instructions
+            name: '@deepseek-ai/dsh-agent-instructions'
+            config:
+              maxBytes: 65536
           - id: tool-bash
             name: '@deepseek-ai/dsh-tool-bash'
             disabled: !!js process.platform === 'win32'
@@ -80,6 +90,10 @@
                 Investigate the assigned question. Trace behavior to source and cite
                 file and line references or external sources. Distinguish observations
                 from hypotheses. Return findings and unresolved questions to the caller.
+          - id: agent-instructions
+            name: '@deepseek-ai/dsh-agent-instructions'
+            config:
+              maxBytes: 65536
           - id: tool-fs
             name: '@deepseek-ai/dsh-tool-fs'
             config:
@@ -111,6 +125,10 @@
                 audit. For a proposal, explain interfaces, dependencies, tradeoffs,
                 migration, and verification. For an audit, identify evidence-backed
                 gaps and open decisions. Return the design or findings to the caller.
+          - id: agent-instructions
+            name: '@deepseek-ai/dsh-agent-instructions'
+            config:
+              maxBytes: 65536
           - id: tool-fs
             name: '@deepseek-ai/dsh-tool-fs'
             config:
@@ -141,8 +159,11 @@
                 Implement the assigned change within the requested write scope.
                 Run relevant checks and report the changes, verification, and
                 remaining gaps to the caller. Ask the caller to resolve scope
-                or policy decisions. Leave task and delivery transitions to
-                the owning workflow.
+                or policy decisions.
+          - id: agent-instructions
+            name: '@deepseek-ai/dsh-agent-instructions'
+            config:
+              maxBytes: 65536
           - id: tool-bash
             name: '@deepseek-ai/dsh-tool-bash'
             disabled: !!js process.platform === 'win32'
@@ -178,6 +199,10 @@
                 Verify the change and document operational impact, evidence, and
                 rollback. Escalate any production or deployment decision that
                 requires approval. Return the result to the caller.
+          - id: agent-instructions
+            name: '@deepseek-ai/dsh-agent-instructions'
+            config:
+              maxBytes: 65536
           - id: tool-bash
             name: '@deepseek-ai/dsh-tool-bash'
             disabled: !!js process.platform === 'win32'
@@ -215,6 +240,10 @@
                 scope. Return actionable findings with file and line references,
                 impact, and a verdict. If verification requires a command, tell
                 the caller what to run and what evidence is needed.
+          - id: agent-instructions
+            name: '@deepseek-ai/dsh-agent-instructions'
+            config:
+              maxBytes: 65536
           - id: tool-fs
             name: '@deepseek-ai/dsh-tool-fs'
             config:

@@ -1,15 +1,14 @@
-# DeepSeek Harness coexistence
+# DeepSeek Harness integration
 
-Agent Teams skills supply guidance for planning, coordination, and review in
-DeepSeek Harness (DSH). DSH and its presets select and spawn agents.
-`dsh.agentTeams` manages shared tasks. `dsh-delivery` manages the per-task
-plan, execution receipts, review, and final acceptance. A Team task ID is
-only a reference for delivery.
+Agent Teams supplies role presets and skills for DeepSeek Harness (DSH)
+`^0.3.0-alpha.1`. Use the native Team board to track shared work and native
+subagents to execute it. The lead assigns clear ownership, checks worker
+evidence, and integrates the result.
 
-## Enable compatibility
+## Install shared CLI skills for DSH use
 
-Compatibility is off by default. To enable the DSH templates for a project,
-add this to `.agent-team/team.toml`:
+The optional CLI setting renders DSH guidance into existing client installs.
+To enable it for a project, add this to `.agent-team/team.toml`:
 
 ```toml
 [compatibility]
@@ -59,30 +58,56 @@ Generate an installable local bundle at an explicit output path:
 agent-team dsh scaffold --output ./dsh-role-presets
 ```
 
-Open the generated `README.md` for the deployment steps. The tested runtime
-version is DSH `0.2.2-rc.5` with the base-style tool composition used by DSH
-TUI. Stock Web requires its own composition. Start in an
-isolated profile. The bundle declares `agent-team-coordinator`,
-`agent-team-explorer`, `agent-team-design-agent`, `agent-team-implementer`,
-`agent-team-ops`, and `agent-team-reviewer`. Choose the coordinator in the main
-session. It mounts the native `ask_user_question` and `skill` tools. The profile
-must provide the user-questions service and a client answerer for structured
-questions. The coordinator delegates through the native fresh spawn tool with
-an explicit worker preset and a separate instance name for each child. Its
-`modelSelection` setting lets each call request a model and reasoning effort
-permitted by the host. The
-explorer, design agent, and reviewer expose read-only repository tools. All six
-presets keep `read_image` available when the host mounts attachments and the
-active model route supports image input. The `role-policy` plugin admits
-non-child `delivery_*` coordinator tools for `agent-team-coordinator` by
-default and reserves `allowDeliveryTools`, `extraTools`, and
-`extraToolPrefixes` config overrides while blocking delivery child tools on all
-Agent Teams presets. Meanwhile, `dsh-delivery` resolves compatible installed
-`agent-team-*` presets (including `agent-team-explorer` for read-only managed
-discovery under `dsh-delivery-explorer`, `agent-team-implementer`,
-`agent-team-ops`, and `agent-team-reviewer`) while keeping delivery child tools
-blocked on unmanaged `agent-team-*` presets.
+Open the generated `README.md` for deployment steps and tool access by role.
+Install the bundle in a DSH profile with native Team and subagent tools, then
+start a fresh session. The bundle makes shared skills such as `team-coordinate`
+available in Standard where the `skill` tool is mounted. A same-name project or
+user skill can take precedence. Use the bundle's `agent-team-coordinator`
+preset when you want supported worker preset selection. Standard uses its
+ordinary delegation tool, which omits `agent_preset` by default.
 
 The `team.toml` flag controls native client files. Preset deployment is a
 separate step in DSH. To upgrade an earlier bundle, install the new bundle
-directory in DSH and start a fresh session.
+directory in DSH and start a fresh session. If `team-coordinate` or
+`team-workflow` still loads older guidance, check its source path. Rerun
+`agent-team install --scope user --target codex --apply` for a managed user
+copy, substituting the target originally installed. Use `--scope project` for
+a managed project copy. Update a hand-maintained copy at its source.
+
+## Coordinate work on the native board
+
+Enable Team mode in the root session and load `team-coordinate`. The root and
+its descendants share one task board and one workspace. Use the following
+workflow when coordination warrants a shared task.
+
+1. Create tasks with `team_task_create`. Check readiness with `team_task_list`.
+   Include dependencies in `blocked_by` and disjoint workspace-relative paths in
+   `write_scopes`. An empty scope describes read-only work. Scope warnings are
+   advisory. Order work with dependencies when writers touch the same paths.
+2. Start a child with `subagent` and give it a unique `name`. Put the task ID,
+   scope, checks, and acceptance criteria in its `prompt`. Choose `agent_preset`
+   from the tool's live enum based on the role below.
+3. The child reads the task with `team_task_get`. If it is ready and unowned,
+   the child claims it with `team_task_update` using `action: claim`, `task_id`,
+   and the current `expected_revision`. The root can also reassign the task to
+   an existing child by its native name. This puts the task in progress. After
+   verification, the owner refreshes the revision and uses `action: complete`.
+   On revision conflicts, reread before retrying.
+4. The lead receives the child result through DSH's native completion notice,
+   checks its evidence and diff, runs relevant verification, and accepts or
+   reopens the work. Board completion records the member's reported progress.
+   Use `send_message` to contact a child about a task change.
+
+| Role | `agent_preset` value | Use for |
+| --- | --- | --- |
+| Explorer | `agent-team-explorer` | Read-only discovery and factual research |
+| Design agent | `agent-team-design-agent` | Read-only requirements and architecture review |
+| Implementer | `agent-team-implementer` | Scoped code changes and verification |
+| Ops | `agent-team-ops` | Scoped packaging, CI, and infrastructure work |
+| Reviewer | `agent-team-reviewer` | Independent read-only review |
+
+If the field or matching value is unavailable, keep the work local, or use a
+generic child if the tool permits and prompt-level boundaries suffice. Specify
+the intended role and scope in the prompt and treat its tool access as generic.
+If a child cannot update the board, the lead can own and update the task after
+checking the child's evidence.

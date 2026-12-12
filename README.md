@@ -529,8 +529,9 @@ all builtin roles. It works without installed clients or a live catalog.
 See [partial routing overrides](docs/configuration.md#partial-routing-overrides)
 for inheritance and coordinator behavior.
 
-For DeepSeek Harness host detection, shared skills, and native role presets,
-see [DeepSeek Harness coexistence](docs/dsh.md).
+On DeepSeek Harness, the local bundle provides shared skills and role presets
+for the native Team task board and subagents.
+See [DeepSeek Harness integration](docs/dsh.md).
 
 ## Generated native files
 

@@ -95,7 +95,7 @@ class CliTests(unittest.TestCase):
                 result = self._run(root, *args, "--apply", environment_overrides=session)
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertIn(b"DeepSeek Harness", review.read_bytes())
-                self.assertIn(b"DeepSeek Harness compatibility", agent.read_bytes())
+                self.assertIn(b"DeepSeek Harness native teams", agent.read_bytes())
                 self.assertIn(b"agent-team run prepare-review", reference.read_bytes())
                 self.assertNotIn(b"DSH", reference.read_bytes())
                 config.write_text(standard_config + "\n[compatibility]\ndsh = false\n", encoding="utf-8")
@@ -113,6 +113,12 @@ class CliTests(unittest.TestCase):
             self.assertEqual(list(root.iterdir()), [root / "bundle"])
             bundle = root / "bundle"
             manifest = json.loads((bundle / "package.json").read_text(encoding="utf-8"))
+            self.assertEqual(manifest["engines"]["dsh"], "^0.3.0-alpha.1")
+            self.assertIn("skills", manifest["files"])
+            guidance = bundle / "skills/team-coordinate/SKILL.md"
+            self.assertIn("agent_preset", guidance.read_text(encoding="utf-8"))
+            self.assertTrue((guidance.parent / "references/agent-team-workflow.md").is_file())
+            self.assertTrue((bundle / "skills/team-debug/SKILL.md").is_file())
             patch_path = bundle / manifest["dsh"]["bundle"]["patch"]
             patch_text = patch_path.read_text(encoding="utf-8")
             self.assertEqual(
@@ -131,11 +137,14 @@ class CliTests(unittest.TestCase):
             for role, preset in presets.items():
                 with self.subTest(role=role):
                     self.assertEqual(ask_user_plugin in preset, role == "coordinator")
+                    self.assertIn("'@deepseek-ai/dsh-agent-instructions'", preset)
                     self.assertEqual("modelSelection: true" in preset, role == "coordinator")
                     self.assertEqual("write: false" in preset, role in read_only_roles)
                     self.assertEqual("edit: false" in preset, role in read_only_roles)
                     self.assertNotIn("readImage: false", preset)
             self.assertNotIn("subagent_fork", patch_text)
+            self.assertIn("id: agent-team-shared-skills", patch_text)
+            self.assertNotIn("dsh-delivery", patch_text)
             self.assertFalse((bundle / "spawn-binding.patch.yml").exists())
             for preset_tool in (
                 "'@deepseek-ai/dsh-skill-filesystem'",
@@ -151,26 +160,21 @@ class CliTests(unittest.TestCase):
             self.assertEqual(patch_path.read_text(encoding="utf-8"), "custom patch\n")
 
     @unittest.skipUnless(shutil.which("node"), "node is required to execute DSH role-policy.js")
-    def test_dsh_role_policy_allows_read_image_and_delivery_extension(self) -> None:
+    def test_dsh_role_policy_preserves_native_task_and_role_boundaries(self) -> None:
         script = r"""
 import assert from 'node:assert/strict';
 import { pathToFileURL } from 'node:url';
 
 const { apply } = await import(pathToFileURL(process.argv[1]).href);
 const shellTool = process.platform === 'win32' ? 'pwsh' : 'bash';
-const deliveryCoordinatorTools = [
-  'delivery_status', 'delivery_tasks', 'delivery_propose', 'delivery_execute', 'delivery_import_preview',
-];
-const deliveryChildTools = [
-  'delivery_list', 'delivery_mkdir', 'delivery_read', 'delivery_write', 'delivery_review_evidence',
-];
+const taskTools = ['team_task_list', 'team_task_get', 'team_task_update'];
 
 function createHarness(config) {
   const registered = [
     'read', 'read_image', 'glob', 'grep', 'edit', 'write', shellTool, 'job_list', 'job_output', 'job_kill',
     'web_search', 'web_fetch', 'ask_user_question', 'skill', 'subagent', 'list_agents', 'send_message',
-    'wait_agent', 'team_task_create', 'team_task_list', 'team_task_get', 'team_task_update',
-    ...deliveryCoordinatorTools, ...deliveryChildTools, 'structured_output', 'todo_write', 'apply_patch', 'custom_status',
+    'wait_agent', 'team_task_create', 'delivery_status', 'structured_output', 'todo_write', 'apply_patch',
+    'custom_status', 'run_code',
   ];
   const denied = new Set();
   const listeners = new Map();
@@ -190,7 +194,7 @@ function createHarness(config) {
       guardFn = fn();
     },
     tools: {
-      definitions: () => registered.map(name => ({ name })),
+      getAll: () => registered.map(name => ({ name })),
       restrict({ deny = [] }) {
         for (const name of deny) {
           denied.add(name);
@@ -215,38 +219,38 @@ for (const role of ['coordinator', 'explorer', 'design-agent', 'implementer', 'o
   const harness = createHarness({ role });
   assert.equal(harness.denied.has('read_image'), false, `${role} should not hide read_image`);
   assert.equal(harness.guard('read_image'), undefined, `${role} should not block read_image`);
+  for (const tool of taskTools) {
+    harness.addTool(tool);
+    assert.equal(harness.denied.has(tool), false, `${role} should expose ${tool}`);
+    assert.equal(harness.guard(tool), undefined, `${role} should allow ${tool}`);
+  }
 }
 
 const coord = createHarness({ role: 'coordinator' });
-for (const tool of deliveryCoordinatorTools) {
-  assert.equal(coord.denied.has(tool), false, `coordinator should expose ${tool}`);
-  assert.equal(coord.guard(tool), undefined, `coordinator should allow ${tool}`);
-}
-for (const tool of [...deliveryChildTools, 'structured_output', 'todo_write', 'apply_patch']) {
+assert.equal(coord.denied.has('team_task_create'), false);
+assert.equal(coord.denied.has('run_code'), false);
+assert.equal(coord.guard('team_task_create'), undefined);
+for (const tool of ['delivery_status', 'structured_output', 'todo_write', 'apply_patch']) {
   assert.equal(coord.denied.has(tool), true, `coordinator should hide ${tool}`);
   assert.match(coord.guard(tool), /unavailable/);
 }
-coord.addTool('delivery_late');
 coord.addTool('blocked_late');
-assert.equal(coord.denied.has('delivery_late'), false);
-assert.equal(coord.guard('delivery_late'), undefined);
 assert.equal(coord.denied.has('blocked_late'), true);
 assert.match(coord.guard('blocked_late'), /unavailable/);
 assert.equal(coord.guard('subagent', { agent_preset: 'agent-team-explorer' }), undefined);
-assert.match(coord.guard('subagent', { agent_preset: 'dsh-delivery-writer' }), /agent_preset/);
-assert.match(coord.guard('subagent', { agent_preset: 'dsh-delivery-explorer' }), /agent_preset/);
-assert.match(coord.guard('subagent', {}), /agent_preset/);
-
-const optOutCoord = createHarness({ role: 'coordinator', allowDeliveryTools: false });
-for (const tool of deliveryCoordinatorTools) {
-  assert.equal(optOutCoord.denied.has(tool), true);
-  assert.match(optOutCoord.guard(tool), /unavailable/);
-}
+assert.equal(coord.guard('subagent', {}), undefined);
 
 for (const workerRole of ['explorer', 'design-agent', 'implementer', 'ops', 'reviewer']) {
   const worker = createHarness({ role: workerRole });
-  for (const tool of [...deliveryCoordinatorTools, ...deliveryChildTools, 'structured_output']) {
+  for (const tool of ['team_task_create', 'subagent', 'delivery_status', 'structured_output']) {
     assert.equal(worker.denied.has(tool), true, `${workerRole} should hide ${tool}`);
+    assert.match(worker.guard(tool), /unavailable/);
+  }
+}
+for (const role of ['explorer', 'design-agent', 'reviewer']) {
+  const worker = createHarness({ role });
+  for (const tool of ['edit', 'write', shellTool]) {
+    assert.equal(worker.denied.has(tool), true);
     assert.match(worker.guard(tool), /unavailable/);
   }
 }
@@ -262,7 +266,6 @@ assert.equal(extended.denied.has('custom_status'), false);
 assert.equal(extended.guard('custom_status'), undefined);
 
 for (const badConfig of [
-  { role: 'coordinator', allowDeliveryTools: 'yes' },
   { role: 'coordinator', extraTools: [''] },
   { role: 'coordinator', extraToolPrefixes: [123] },
 ]) {

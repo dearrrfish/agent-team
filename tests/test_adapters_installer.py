@@ -215,7 +215,7 @@ class AdapterAndInstallerTests(unittest.TestCase):
                         self.assertEqual(len(rendered), 21)
                         agents = [content for path, content in rendered.items() if "agents" in path.parts]
                         self.assertEqual(len(agents), 6)
-                        self.assertTrue(all("# DeepSeek Harness compatibility" in content for content in agents))
+                        self.assertTrue(all("# DeepSeek Harness native teams" in content for content in agents))
                         for path, content in rendered.items():
                             if path.name != "SKILL.md" or path.parent.name not in expected:
                                 continue
@@ -231,16 +231,17 @@ class AdapterAndInstallerTests(unittest.TestCase):
         for name, content in expected.items():
             with self.subTest(skill=name):
                 self.assertIn("current host is known to be outside DSH", content)
-                self.assertIn("DSH and its presets", " ".join(content.split()))
-                self.assertIn("`dsh.agentTeams`", content)
-                self.assertIn("`dsh-delivery`", content)
+                self.assertNotIn("dsh-delivery", content)
                 self.assertNotIn(cli_workflow[name], content)
-                self.assertNotIn("`subagent`", content)
-                self.assertNotIn("delivery_execute", content)
+
+        coordination = expected["team-coordinate"]
+        self.assertIn("agent_preset", coordination)
+        for role in ("explorer", "design-agent", "implementer", "ops", "reviewer"):
+            self.assertIn(f"agent-team-{role}", coordination)
 
         review = expected["team-review"]
-        self.assertIn("A supplied Agent Teams run slug does not change the scope in DSH", review)
-        self.assertIn("Treat a Team task ID as a reference", review)
+        self.assertIn("agent-team-reviewer", review)
+        self.assertIn("native Team task ID", review)
         self.assertIn("review context that DSH or its preset supplies", review)
 
     def test_render_applies_sparse_model_preset_overrides(self) -> None:

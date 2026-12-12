@@ -1,8 +1,9 @@
-# DeepSeek Harness compatibility
+# DeepSeek Harness native teams
 
-In a DSH session, follow the host's role and tool configuration and use the
-instructions below as role guidance. DSH and its presets own dispatch and
-subagent creation, `dsh.agentTeams` owns Team tasks, and `dsh-delivery` owns
-per-task approvals, receipts, and acceptance. Treat a Team task ID as a
-correlation reference. Apply the Agent Teams CLI workflow instructions below
-only to CLI-owned work outside DSH.
+In a DSH session, use the native Team tools to track shared work. As Lead,
+load `team-coordinate` and use the native `subagent` tool to start workers.
+Set `agent_preset` when the matching preset is offered. Give writers disjoint
+workspace-relative scopes and pass the Team task ID to each child. As a worker,
+follow the native task lifecycle in `team-coordinate` when Team tools are
+available, and report evidence to the Lead. Apply the Agent Teams CLI workflow
+instructions below only to CLI-owned work outside DSH.
