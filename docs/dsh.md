@@ -76,6 +76,10 @@ ordinary delegation tool, which omits `agent_preset` by default. To generate a
 standalone bundle for manual installation, use `agent-team dsh scaffold
 --output ./dsh-role-presets` and follow the generated `README.md`.
 
+Role routing is configured per delegation today. The feasibility and plan for
+editing it from inside DSH on both the `web` and `dsh-tui` profiles is in
+[Dynamic preset configuration](dsh-dynamic-config.md).
+
 The `team.toml` flag controls native client files. Preset deployment is a
 separate step in DSH. If `team-coordinate` or
 `team-workflow` still loads older guidance, check its source path. Rerun
