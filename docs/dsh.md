@@ -1,9 +1,9 @@
 # DeepSeek Harness integration
 
-Agent Teams supplies role presets and skills for DeepSeek Harness (DSH)
-`^0.3.0-alpha.1`. Use the native Team board to track shared work and native
-subagents to execute it. The lead assigns clear ownership, checks worker
-evidence, and integrates the result.
+Agent Teams supplies role presets and skills for DeepSeek Harness (DSH) 0.3.x
+starting at `0.3.0-alpha.1`. Use the native Team board to track shared work
+and native subagents to execute it. The lead assigns clear ownership, checks
+worker evidence, and integrates the result.
 
 ## Install shared CLI skills for DSH use
 
@@ -76,9 +76,39 @@ ordinary delegation tool, which omits `agent_preset` by default. To generate a
 standalone bundle for manual installation, use `agent-team dsh scaffold
 --output ./dsh-role-presets` and follow the generated `README.md`.
 
-Role routing is configured per delegation today. The feasibility and plan for
-editing it from inside DSH on both the `web` and `dsh-tui` profiles is in
-[Dynamic preset configuration](dsh-dynamic-config.md).
+## Set a worker's startup model
+
+Install or update the bundle in each profile you use. For the native DSH
+backend in dsh-TUI, use `agent-team dsh update --profile dsh-tui`. Start a
+fresh session with the `agent-team-coordinator` preset after upgrading the bundle.
+
+- In Web, open **Plugins**, find **Agent Teams role presets**, and open
+  **Configure** on the routing row. Enter the provider ID, model ID, and
+  optional reasoning effort for a role, then save. Clear a role to restore
+  default routing.
+- In dsh-TUI, open `/settings` and select the **Role routing** tab. Enter
+  `provider :: model` or `provider :: model :: effort` for a role. Submit an
+  empty field to restore default routing.
+
+Each profile saves its own settings. The Coordinator's next delegation uses
+the saved route and existing workers keep their current model. The dedicated
+tools are `subagent_explorer`, `subagent_design_agent`, `subagent_implementer`,
+`subagent_ops`, and `subagent_reviewer`. The generic `subagent` tool still accepts
+an explicit worker preset and model for roles without a saved route.
+
+Web asks you to review your draft if a concurrent save changes the revision.
+dsh-TUI 0.20.2 and 0.21.1 automatically retry the same edit against the latest
+revision. Avoid concurrent edits to the same role in the same profile when
+using TUI.
+
+DSH checks provider availability, credentials, model IDs, and effort when it
+starts a worker. If a configured worker fails to start, correct or clear its
+route in the same profile. You can also edit the `agent-team-routing` row's
+`routes` in the profile patch before startup. When a lower configuration
+layer supplies a route, Clear restores that value, and DSH stores a copy in
+the profile settings. That copy keeps overriding later lower-layer changes
+until you use Clear again or edit the profile patch. The
+[feasibility study](dsh-dynamic-config.md) describes the underlying DSH APIs.
 
 The `team.toml` flag controls native client files. Preset deployment is a
 separate step in DSH. If `team-coordinate` or

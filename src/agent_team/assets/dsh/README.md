@@ -1,9 +1,9 @@
 # Agent Teams role presets for DeepSeek Harness
 
-This bundle provides six Agent Teams role presets and shared skills for DSH
-`^0.3.0-alpha.1`. Use a profile with the agent preset registry and its native
-Team, delegation, and skill services. Keep the generated directory at a stable
-path when linking it as an installed bundle.
+This bundle provides six Agent Teams role presets, role routing, and shared
+skills for DSH 0.3.x starting at `0.3.0-alpha.1`. Use a profile with the agent
+preset registry and its native Team, delegation, and skill services. Keep the
+generated directory at a stable path when linking it as an installed bundle.
 
 | Preset | Tool access |
 | --- | --- |
@@ -26,11 +26,25 @@ model image support, and web provider readiness govern tool access.
    filesystem, shell, web, skill, question, and delegation tools. Structured
    questions require the Host `userQuestions` service and a client answerer.
    Enable native Team mode in the root session for the shared board.
-3. Check that `subagent` exposes `agent_preset` with the five worker presets,
-    and set it explicitly on each call. Give each child its own instance name
-    and include the shared task ID in the prompt. Verify that the child can
-    claim and complete the task and that read-only roles expose no file
-    mutation tools.
+3. Use the dedicated `subagent_*` tool for a worker with a saved route. For an
+   unconfigured worker, `subagent` also accepts the corresponding `agent_preset`
+   and explicit model selection. Give each child its own instance name and
+   include the shared task ID in the prompt.
+
+## Configure role routing
+
+In Web, use **Configure** on the routing row under **Plugins**. Enter the
+provider and model IDs and optional reasoning effort, then save. In dsh-TUI
+with the native DSH backend, select **Role routing** under `/settings`
+and enter `provider :: model` or `provider :: model :: effort`.
+
+Each profile stores its own routes. Changes apply to the Coordinator's next
+delegation. If DSH rejects the route at worker startup, correct it or restore
+default routing using **Clear** in Web or an empty value in TUI. Upgrading the
+bundle requires a fresh Coordinator session to load the new tools.
+
+dsh-TUI 0.20.2 and 0.21.1 retry settings edits after revision conflicts. Avoid
+concurrent edits to the same role in the same profile when using TUI.
 
 Load `team-coordinate` through `skill` for the role map and task lifecycle.
 The bundle makes it available to Standard where the skill tool is mounted.

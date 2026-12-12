@@ -1,11 +1,14 @@
 - insert:
+    - id: agent-team-routing
+      name: '@local/agent-team-dsh-presets'
+      config: {}
     - id: agent-team-shared-skills
       name: '@deepseek-ai/dsh-skill-filesystem'
       config:
         providerName: agent-team-presets
         includeDefaultRoots: false
         bundledSkillDir: !!js >-
-          process.getBuiltinModule('node:path').join(process.getBuiltinModule('node:path').dirname(process.getBuiltinModule('node:module').createRequire(baseUrl).resolve('@local/agent-team-dsh-presets')), 'skills')
+          process.getBuiltinModule('node:path').join(process.getBuiltinModule('node:path').dirname(process.getBuiltinModule('node:module').createRequire(baseUrl).resolve('@local/agent-team-dsh-presets/role-policy')), 'skills')
     - id: preset-agent-team-coordinator
       name: '@deepseek-ai/dsh-agent-preset'
       config:
@@ -19,8 +22,7 @@
               prefix: >-
                 Align scope and acceptance criteria with the user. Use ask_user_question
                 for decisions that require the user's input. When delegation is warranted,
-                load the team-coordinate skill. Choose the worker role for each task
-                and pass its agent_preset explicitly to DSH's native subagent tool.
+                load the team-coordinate skill and use the matching worker role tool.
                 Keep work bounded with disjoint write scopes. When Team tools are
                 available, share the native task ID in the worker prompt and track
                 ownership on the native board. Verify evidence before handing off.
@@ -72,8 +74,10 @@
                     - agent-team-implementer
                     - agent-team-ops
                     - agent-team-reviewer
+              - id: routing-tools
+                name: '@local/agent-team-dsh-presets/routing-tools'
           - id: role-policy
-            name: '@local/agent-team-dsh-presets'
+            name: '@local/agent-team-dsh-presets/role-policy'
             config:
               role: coordinator
     - id: preset-agent-team-explorer
@@ -107,7 +111,7 @@
           - id: tool-web
             name: '@deepseek-ai/dsh-tool-web'
           - id: role-policy
-            name: '@local/agent-team-dsh-presets'
+            name: '@local/agent-team-dsh-presets/role-policy'
             config:
               role: explorer
     - id: preset-agent-team-design-agent
@@ -142,7 +146,7 @@
           - id: tool-web
             name: '@deepseek-ai/dsh-tool-web'
           - id: role-policy
-            name: '@local/agent-team-dsh-presets'
+            name: '@local/agent-team-dsh-presets/role-policy'
             config:
               role: design-agent
     - id: preset-agent-team-implementer
@@ -181,7 +185,7 @@
           - id: tool-jobs
             name: '@deepseek-ai/dsh-tool-jobs'
           - id: role-policy
-            name: '@local/agent-team-dsh-presets'
+            name: '@local/agent-team-dsh-presets/role-policy'
             config:
               role: implementer
     - id: preset-agent-team-ops
@@ -222,7 +226,7 @@
           - id: tool-web
             name: '@deepseek-ai/dsh-tool-web'
           - id: role-policy
-            name: '@local/agent-team-dsh-presets'
+            name: '@local/agent-team-dsh-presets/role-policy'
             config:
               role: ops
     - id: preset-agent-team-reviewer
@@ -255,6 +259,6 @@
             config:
               sampleOverCapGlobResults: false
           - id: role-policy
-            name: '@local/agent-team-dsh-presets'
+            name: '@local/agent-team-dsh-presets/role-policy'
             config:
               role: reviewer

@@ -2,5 +2,33 @@
   "meta": {
     "title": "Agent Teams role presets",
     "description": "Adds six role presets and shared skills for role-based delegation with DeepSeek Harness Agent Teams."
+  },
+  "routing": {
+    "summary": "Choose a provider and model for each delegation role.",
+    "help": "Enter provider and model IDs. Leave reasoning effort blank to use the model default. Clear stages a return to the inherited route. Apply saves all staged changes.",
+    "explorer": "Explorer",
+    "design-agent": "Design agent",
+    "implementer": "Implementer",
+    "ops": "Operations",
+    "reviewer": "Reviewer",
+    "provider": "Provider ID",
+    "model": "Model ID",
+    "reasoningEffort": "Reasoning effort ID (optional)",
+    "inherited": "Inherited route",
+    "defaultRoute": "DSH default route",
+    "current": "Currently saved",
+    "clear": "Clear",
+    "clearPending": "Clear on apply",
+    "apply": "Apply",
+    "applying": "Applying…",
+    "saved": "Routes saved.",
+    "discard": "Discard edits",
+    "review": "Keep edits for the latest revision",
+    "conflict": "Routes changed while you were editing. Compare your draft with the currently saved routes before applying again.",
+    "failed": "Could not save routes. Your edits are still available.",
+    "invalid": "Enter both a provider ID and a model ID, or use Clear.",
+    "loading": "Loading routes…",
+    "unavailable": "Role routing settings are unavailable.",
+    "readOnly": "Role routing settings are read-only."
   }
 }

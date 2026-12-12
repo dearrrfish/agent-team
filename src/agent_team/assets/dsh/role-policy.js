@@ -1,3 +1,5 @@
+import { ROUTING_ROLES, ROUTING_SERVICE } from './routing-contract.js';
+
 export const name = 'agent-team-role-policy';
 export const inject = ['tools'];
 
@@ -6,10 +8,11 @@ const webTools = ['web_search', 'web_fetch'];
 const shell = process.platform === 'win32' ? 'pwsh' : 'bash';
 const writeTools = [...readTools, 'edit', 'write', shell, 'job_list', 'job_output', 'job_kill'];
 const taskTools = ['team_task_list', 'team_task_get', 'team_task_update'];
+const rolesByPreset = new Map(Object.entries(ROUTING_ROLES).map(([role, entry]) => [entry.preset, role]));
 const roleTools = {
   coordinator: [
     ...writeTools, ...webTools, 'ask_user_question', 'skill', 'subagent', 'list_agents', 'send_message', 'wait_agent',
-    'team_task_create',
+    'team_task_create', ...Object.values(ROUTING_ROLES).map(({ tool }) => tool),
   ],
   explorer: [...readTools, ...webTools],
   'design-agent': [...readTools, ...webTools],
@@ -57,9 +60,15 @@ export function apply(ctx, config = {}) {
   ctx.on('tools/change', hideInheritedTools);
   hideInheritedTools();
 
-  ctx.effect(() => ctx.tools.guard(({ name }) => {
+  ctx.effect(() => ctx.tools.guard(({ name, arguments: args }) => {
     if (!isAllowed(name)) {
       return `Tool ${name} is unavailable to the Agent Teams ${role} role.`;
+    }
+    if (role === 'coordinator' && name === 'subagent') {
+      const workerRole = rolesByPreset.get(args?.agent_preset);
+      if (workerRole !== undefined && ctx.get(ROUTING_SERVICE)?.get(workerRole) !== undefined) {
+        return `The ${workerRole} role has a configured route. Use ${ROUTING_ROLES[workerRole].tool} to delegate this task.`;
+      }
     }
   }), 'agent-team-role-guard');
 }

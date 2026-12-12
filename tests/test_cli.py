@@ -113,8 +113,17 @@ class CliTests(unittest.TestCase):
             self.assertEqual(list(root.iterdir()), [root / "bundle"])
             bundle = root / "bundle"
             manifest = json.loads((bundle / "package.json").read_text(encoding="utf-8"))
-            self.assertEqual(manifest["engines"]["dsh"], "^0.3.0-alpha.1")
+            self.assertEqual(manifest["engines"]["dsh"], ">=0.3.0-alpha.1 <0.4.0-0")
             self.assertIn("skills", manifest["files"])
+            self.assertEqual(manifest["dsh"]["client"]["platform"], "web")
+            for module in (
+                "routing-config.js", "routing-contract.js", "routing-tools.js",
+                "routing-tui.js", "client.js", "role-policy.js",
+            ):
+                self.assertIn(module, manifest["files"])
+                self.assertTrue((bundle / module).is_file(), module)
+            for entry in (".", "./role-policy", "./routing-tools", "./client"):
+                self.assertTrue((bundle / manifest["exports"][entry]).is_file(), entry)
             guidance = bundle / "skills/team-coordinate/SKILL.md"
             self.assertIn("agent_preset", guidance.read_text(encoding="utf-8"))
             self.assertTrue((guidance.parent / "references/agent-team-workflow.md").is_file())
@@ -212,6 +221,7 @@ function createHarness(config) {
   const listeners = new Map();
   let guardFn = null;
   const ctx = {
+    get: () => undefined,
     on(event, fn) {
       const list = listeners.get(event) ?? [];
       list.push(fn);

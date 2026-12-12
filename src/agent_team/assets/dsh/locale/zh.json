@@ -2,5 +2,33 @@
   "meta": {
     "title": "Agent Teams 角色预设",
     "description": "提供六个角色预设和共享技能，指导 DeepSeek Harness 原生 Agent Teams 按角色派发任务。"
+  },
+  "routing": {
+    "summary": "为每个派发角色选择提供方和模型。",
+    "help": "输入提供方和模型 ID。推理强度留空时使用模型默认值。「清除」会暂存恢复继承路由的操作，「应用」会保存所有暂存更改。",
+    "explorer": "探索员",
+    "design-agent": "设计师",
+    "implementer": "实现者",
+    "ops": "运维",
+    "reviewer": "审阅者",
+    "provider": "提供方 ID",
+    "model": "模型 ID",
+    "reasoningEffort": "推理强度 ID（可选）",
+    "inherited": "继承的路由",
+    "defaultRoute": "DSH 默认路由",
+    "current": "当前已保存",
+    "clear": "清除",
+    "clearPending": "应用时清除",
+    "apply": "应用",
+    "applying": "应用中…",
+    "saved": "路由已保存。",
+    "discard": "放弃编辑",
+    "review": "保留编辑并采用最新修订版",
+    "conflict": "编辑期间路由已更改。再次应用前，请比较草稿与当前已保存的路由。",
+    "failed": "无法保存路由，已保留你的编辑。",
+    "invalid": "请同时输入提供方和模型 ID，或选择「清除」。",
+    "loading": "正在加载路由…",
+    "unavailable": "角色路由设置暂不可用。",
+    "readOnly": "角色路由设置为只读。"
   }
 }
