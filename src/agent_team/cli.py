@@ -3,7 +3,9 @@ from __future__ import annotations
 import argparse
 import difflib
 import fnmatch
+import hashlib
 import json
+import os
 import shlex
 import shutil
 import subprocess
@@ -194,10 +196,17 @@ Examples:
     )
     render_selection.add_argument("--run", dest="run_slug", help="use the model preset from this run")
 
-    dsh = subcommands.add_parser("dsh", help="generate a DeepSeek Harness preset bundle")
+    dsh = subcommands.add_parser("dsh", help="manage the DeepSeek Harness preset bundle")
     dsh_commands = dsh.add_subparsers(dest="dsh_command", required=True)
     scaffold = dsh_commands.add_parser("scaffold", help="write a local bundle for manual installation")
     scaffold.add_argument("--output", type=Path, required=True)
+    for action, help_text in (
+        ("install", "install the bundled presets in a DSH profile"),
+        ("update", "refresh a DSH profile from the current agent-team bundle"),
+    ):
+        deploy = dsh_commands.add_parser(action, help=help_text)
+        deploy.add_argument("--profile", default=os.environ.get("DSH_PROFILE") or "web",
+                            help="DSH profile (defaults to DSH_PROFILE or web)")
 
     install = subcommands.add_parser("install", help="preview or apply native agent installation")
     install.add_argument("--target", required=True, help="comma-separated native targets")
@@ -635,7 +644,7 @@ def _render(root: Path, args: argparse.Namespace) -> int:
     return 0
 
 
-def _dsh_scaffold(output: Path) -> int:
+def _dsh_bundle_files() -> dict[PurePosixPath, str]:
     paths = (
         "package.json", "cordis.patch.yml", "role-policy.js",
         "README.md", "icon.svg", "locale/en.json", "locale/zh.json",
@@ -643,9 +652,36 @@ def _dsh_scaffold(output: Path) -> int:
     files = {PurePosixPath(path): asset_text("dsh", *PurePosixPath(path).parts) for path in paths}
     for path, content in load_builtin_skills(dsh_compatibility=True):
         files[PurePosixPath("skills", path)] = content
-    written = write_rendered(output, files)
+    return files
+
+
+def _dsh_scaffold(output: Path) -> int:
+    written = write_rendered(output, _dsh_bundle_files())
     print(f"rendered {len(written)} DSH preset bundle files into {output.resolve()}")
     return 0
+
+
+def _dsh_deploy(profile: str) -> int:
+    dsh = shutil.which("dsh")
+    if dsh is None:
+        raise ValidationFailure([Diagnostic("dsh", "dsh was not found on PATH", code="missing")])
+    files = _dsh_bundle_files()
+    content = json.dumps({path.as_posix(): text for path, text in files.items()}, sort_keys=True)
+    digest = hashlib.sha256(content.encode("utf-8")).hexdigest()
+    # pnpm keeps the local package source in its lockfile. A changed bundle needs
+    # a new source path even when its manifest version stays the same.
+    try:
+        bundle = (user_config_root() / "dsh" / "bundles" / digest).resolve()
+        write_rendered(bundle, files)
+        result = subprocess.run(
+            [dsh, "plugin", "--profile", profile, "add", f"file:{bundle.as_posix()}"],
+            check=False,
+        )
+    except OSError as error:
+        raise ValidationFailure([Diagnostic("dsh", str(error), code="io")]) from error
+    if result.returncode == 0:
+        print(f"Applied Agent Teams preset bundle to DSH profile {profile!r}.")
+    return result.returncode
 
 
 def _install(root: Path, args: argparse.Namespace, input_func: object = input) -> int:
@@ -1327,8 +1363,12 @@ def main(argv: list[str] | None = None) -> int:
             return 2 if "--fail-closed" in arguments else 1
         return run_hook(args.hook_action, args.fail_closed)
     args = parser.parse_args(arguments)
-    root = project_root()
     try:
+        if args.command == "dsh":
+            if args.dsh_command == "scaffold":
+                return _dsh_scaffold(args.output)
+            return _dsh_deploy(args.profile)
+        root = project_root()
         if args.command == "init":
             return _init(root, args.scope, force=args.force, yes=args.yes, no_backup=args.no_backup)
         if args.command == "generate":
@@ -1373,8 +1413,6 @@ def main(argv: list[str] | None = None) -> int:
             return _resume(root, args)
         if args.command == "render":
             return _render(root, args)
-        if args.command == "dsh":
-            return _dsh_scaffold(args.output)
         if args.command == "install":
             return _install(root, args)
         if args.command == "config":

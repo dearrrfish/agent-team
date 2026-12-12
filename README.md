@@ -530,7 +530,9 @@ See [partial routing overrides](docs/configuration.md#partial-routing-overrides)
 for inheritance and coordinator behavior.
 
 On DeepSeek Harness, the local bundle provides shared skills and role presets
-for the native Team task board and subagents.
+for the native Team task board and subagents. Use `agent-team dsh install
+--profile web` to install it and `agent-team dsh update --profile web` after
+upgrading `agent-team`.
 See [DeepSeek Harness integration](docs/dsh.md).
 
 ## Generated native files

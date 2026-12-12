@@ -18,9 +18,10 @@ Workers can list, read, claim, and complete tasks on the root's shared board
 while Team mode is enabled. Host sandbox permissions, attachment storage,
 model image support, and web provider readiness govern tool access.
 
-1. Start with a disposable DSH profile. In **Plugins**, add the absolute path
-   of this local bundle directory. Open a fresh session and verify all six
-   preset IDs are available.
+1. Use `agent-team dsh install --profile web` for CLI installation. For a
+   manually generated bundle, add this directory's absolute path in
+   **Plugins**. Open a fresh session and verify all six preset IDs are
+   available. Use `agent-team dsh update --profile web` after upgrading the CLI.
 2. Select `agent-team-coordinator` for the main session. The preset mounts its
    filesystem, shell, web, skill, question, and delegation tools. Structured
    questions require the Host `userQuestions` service and a client answerer.

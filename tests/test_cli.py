@@ -8,7 +8,7 @@ import tomllib
 import unittest
 from contextlib import redirect_stdout
 from io import StringIO
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from unittest.mock import patch
 
 from agent_team import cli
@@ -158,6 +158,38 @@ class CliTests(unittest.TestCase):
             result = self._run(root, *args)
             self.assertEqual(result.returncode, 2, result.stderr)
             self.assertEqual(patch_path.read_text(encoding="utf-8"), "custom patch\n")
+
+    def test_dsh_deploy_reuses_bundle_and_updates_changed_content(self) -> None:
+        with (
+            tempfile.TemporaryDirectory(prefix="agent team ") as directory,
+            patch.object(cli, "user_config_root", return_value=Path(directory)),
+            patch.object(cli.shutil, "which", return_value="/tools/dsh"),
+            patch.object(cli.subprocess, "run", return_value=subprocess.CompletedProcess([], 0)) as run,
+            patch.dict(os.environ, {"DSH_PROFILE": "current"}),
+            redirect_stdout(StringIO()),
+        ):
+            self.assertEqual(cli.main(["dsh", "install", "--profile", "work"]), 0)
+            install_args = run.call_args.args[0]
+            self.assertEqual(install_args[:5], ["/tools/dsh", "plugin", "--profile", "work", "add"])
+            bundle = Path(install_args[5].removeprefix("file:"))
+            self.assertTrue((bundle / "skills/team-coordinate/SKILL.md").is_file())
+            self.assertEqual(cli.main(["dsh", "update"]), 0)
+            self.assertEqual(run.call_args.args[0][3:], ["current", "add", install_args[5]])
+
+            files = cli._dsh_bundle_files()
+            readme = PurePosixPath("README.md")
+            files[readme] += "\nUpdated bundle content.\n"
+            with patch.object(cli, "_dsh_bundle_files", return_value=files):
+                self.assertEqual(cli.main(["dsh", "update", "--profile", "work"]), 0)
+            updated_bundle = Path(run.call_args.args[0][5].removeprefix("file:"))
+            self.assertNotEqual(bundle, updated_bundle)
+            self.assertTrue(bundle.is_dir())
+            self.assertEqual((updated_bundle / readme).read_text(encoding="utf-8"), files[readme])
+
+            run.return_value = subprocess.CompletedProcess([], 17)
+            with patch.dict(os.environ, {"DSH_PROFILE": ""}):
+                self.assertEqual(cli.main(["dsh", "update"]), 17)
+            self.assertEqual(run.call_args.args[0][3], "web")
 
     @unittest.skipUnless(shutil.which("node"), "node is required to execute DSH role-policy.js")
     def test_dsh_role_policy_preserves_native_task_and_role_boundaries(self) -> None:

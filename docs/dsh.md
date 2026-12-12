@@ -52,23 +52,32 @@ inherited by nested shells. Native DSH delegation belongs to the host.
 
 ## Deploy role presets
 
-Generate an installable local bundle at an explicit output path:
+Install the bundled presets and skills into a DSH profile. After upgrading
+`agent-team`, use `update` to apply the bundle from the current CLI.
 
 ```bash
-agent-team dsh scaffold --output ./dsh-role-presets
+agent-team dsh install --profile web
+agent-team dsh update --profile web
 ```
 
-Open the generated `README.md` for deployment steps and tool access by role.
-Install the bundle in a DSH profile with native Team and subagent tools, then
-start a fresh session. The bundle makes shared skills such as `team-coordinate`
+Both commands use `DSH_PROFILE` when `--profile` is omitted and fall back to
+`web`. They require the `dsh` CLI on `PATH` and use its profile package manager
+to install or replace `@local/agent-team-dsh-presets`. Source snapshots live
+under `~/.agent-team/dsh/bundles/`. Retain snapshots while a profile refers to
+them. For Desktop, initialize and quit the app before running the command
+with `--profile desktop`, then reopen it.
+
+Use a profile with native Team and subagent tools, then start a fresh session.
+The bundle makes shared skills such as `team-coordinate`
 available in Standard where the `skill` tool is mounted. A same-name project or
 user skill can take precedence. Use the bundle's `agent-team-coordinator`
 preset when you want supported worker preset selection. Standard uses its
-ordinary delegation tool, which omits `agent_preset` by default.
+ordinary delegation tool, which omits `agent_preset` by default. To generate a
+standalone bundle for manual installation, use `agent-team dsh scaffold
+--output ./dsh-role-presets` and follow the generated `README.md`.
 
 The `team.toml` flag controls native client files. Preset deployment is a
-separate step in DSH. To upgrade an earlier bundle, install the new bundle
-directory in DSH and start a fresh session. If `team-coordinate` or
+separate step in DSH. If `team-coordinate` or
 `team-workflow` still loads older guidance, check its source path. Rerun
 `agent-team install --scope user --target codex --apply` for a managed user
 copy, substituting the target originally installed. Use `--scope project` for
