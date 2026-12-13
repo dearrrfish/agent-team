@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Agent preset definition · Reviewer",
+    "description": "Reviews a supplied change using read-only tools."
+  }
+}

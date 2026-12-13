@@ -1,7 +1,8 @@
 window.__ModuleLoader__.load({
   id: '@local/agent-team-dsh-presets',
   factory(require) {
-    const { createElement: h, useRef, useState, useSyncExternalStore } = require('react');
+    const { createElement: h, useEffect, useRef, useState, useSyncExternalStore } = require('react');
+    const absent = { subscribe: () => () => {}, getSnapshot: () => undefined };
     const namespace = 'agent-team-routing';
     const slot = 'plugins.row.config';
     const roles = ['explorer', 'design-agent', 'implementer', 'ops', 'reviewer'];
@@ -11,16 +12,17 @@ window.__ModuleLoader__.load({
     // in sync with locale/*.json via routing-web.test.mjs.
     const dictionaries = {
       en: {
+        title: 'Agent Teams Role Presets',
         summary: 'Choose a provider and model for each delegation role.',
-        help: 'Enter provider and model IDs. Leave reasoning effort blank to use the model default. Clear stages a return to the inherited route. Apply saves all staged changes.',
+        help: 'Choose a model route for each role. Clear restores the inherited route when you apply your changes.',
         explorer: 'Explorer',
         'design-agent': 'Design agent',
         implementer: 'Implementer',
         ops: 'Operations',
         reviewer: 'Reviewer',
-        provider: 'Provider ID',
-        model: 'Model ID',
-        reasoningEffort: 'Reasoning effort ID (optional)',
+        provider: 'Provider',
+        model: 'Model',
+        reasoningEffort: 'Reasoning effort',
         inherited: 'Inherited route',
         defaultRoute: 'DSH default route',
         current: 'Currently saved',
@@ -33,22 +35,26 @@ window.__ModuleLoader__.load({
         review: 'Keep edits for the latest revision',
         conflict: 'Routes changed while you were editing. Compare your draft with the currently saved routes before applying again.',
         failed: 'Could not save routes. Your edits are still available.',
-        invalid: 'Enter both a provider ID and a model ID, or use Clear.',
+        invalid: 'Choose both a provider and a model, or clear the route.',
         loading: 'Loading routes…',
         unavailable: 'Role routing settings are unavailable.',
         readOnly: 'Role routing settings are read-only.',
+        sessionRoute: 'Current session',
+        modelDefault: 'Model default',
+        selectOption: 'Select an option',
       },
       zh: {
+        title: 'Agent Teams 角色预设',
         summary: '为每个派发角色选择提供方和模型。',
-        help: '输入提供方和模型 ID。推理强度留空时使用模型默认值。「清除」会暂存恢复继承路由的操作，「应用」会保存所有暂存更改。',
+        help: '为各角色选择模型路由。选择「清除」后，应用更改即可恢复继承的路由。',
         explorer: '探索员',
         'design-agent': '设计师',
         implementer: '实现者',
         ops: '运维',
         reviewer: '审阅者',
-        provider: '提供方 ID',
-        model: '模型 ID',
-        reasoningEffort: '推理强度 ID（可选）',
+        provider: '提供方',
+        model: '模型',
+        reasoningEffort: '推理强度',
         inherited: '继承的路由',
         defaultRoute: 'DSH 默认路由',
         current: '当前已保存',
@@ -61,10 +67,13 @@ window.__ModuleLoader__.load({
         review: '保留编辑并采用最新修订版',
         conflict: '编辑期间路由已更改。再次应用前，请比较草稿与当前已保存的路由。',
         failed: '无法保存路由，已保留你的编辑。',
-        invalid: '请同时输入提供方和模型 ID，或选择「清除」。',
+        invalid: '请选择提供方和模型，或清除路由。',
         loading: '正在加载路由…',
         unavailable: '角色路由设置暂不可用。',
         readOnly: '角色路由设置为只读。',
+        sessionRoute: '当前会话',
+        modelDefault: '模型默认',
+        selectOption: '请选择',
       },
     };
 
@@ -93,7 +102,42 @@ window.__ModuleLoader__.load({
       return route ? fields.map(field => route[field]).filter(Boolean).join(' · ') : t('defaultRoute');
     }
 
-    function RoutingForm({ form, t }) {
+    function useCatalog(ctx) {
+      const [catalog, setCatalog] = useState(null);
+      useEffect(() => {
+        let generation = 0;
+        async function refresh() {
+          const request = ++generation;
+          try {
+            const result = await ctx.remote.models.catalog();
+            if (request === generation && result.ok) setCatalog(result.value);
+          } catch {
+            // Keep the last usable catalog and allow manual entry when none is available.
+          }
+        }
+        const events = ['llm/adapters-updated', 'llm/models-updated', 'settings/document-updated',
+          'credentials/record-updated', 'credentials/reference-updated'];
+        const disposers = events.map(event => ctx.remote.$on(event, refresh));
+        disposers.push(ctx.on('connection/reset', () => { setCatalog(null); void refresh(); }));
+        void refresh();
+        return () => {
+          generation++;
+          disposers.forEach(off => off());
+        };
+      }, [ctx]);
+      return catalog;
+    }
+
+    function useObservable(source) {
+      return useSyncExternalStore(source.subscribe, source.getSnapshot);
+    }
+
+    function RoutingForm({ form, t, ctx }) {
+      const catalog = useCatalog(ctx);
+      const session = useObservable(ctx.uiSession.adapter.current);
+      const selection = useObservable(session?.keyedHooks.projection?.('modelSelection') ?? absent);
+      const defaultRoute = selection?.next ?? selection?.lastUsed ?? catalog?.default;
+      const groups = catalog?.groups ?? [];
       const snapshot = useSyncExternalStore(
         listener => form.subscribe(listener),
         () => form.getSnapshot(),
@@ -108,8 +152,7 @@ window.__ModuleLoader__.load({
       const canWrite = snapshot.status === 'ready' && snapshot.writable && snapshot.revision !== undefined;
 
       function hasOverride(role) {
-        return Object.hasOwn(overrides, role)
-          && fields.some(field => current[role]?.[field] !== base[role]?.[field]);
+        return Object.hasOwn(overrides, role);
       }
 
       const operations = [];
@@ -181,17 +224,47 @@ window.__ModuleLoader__.load({
         }
       }
 
+      function routeControl(role, field, values, choices, showChoices = choices.length > 0) {
+        const value = values[field];
+        const props = {
+          name: `${role}.${field}`, value, style: inputStyle, dir: 'ltr',
+          'aria-invalid': field !== 'reasoningEffort' && invalid.has(role) && !value.trim(),
+          onChange: event => {
+            const next = event.target.value;
+            const edit = { ...values, [field]: next };
+            if (field === 'provider') {
+              const models = groups.find(group => group.id === next)?.models ?? [];
+              edit.model = models.find(model => model.id === values.model)?.id ?? models[0]?.id ?? '';
+            }
+            if (field !== 'reasoningEffort') edit.reasoningEffort = '';
+            stage(role, edit);
+          },
+        };
+        if (!showChoices) return h('input', { ...props, type: 'text', autoComplete: 'off', spellCheck: false });
+        return h('select', props,
+          h('option', { value: '', disabled: field !== 'reasoningEffort' },
+            t(field === 'reasoningEffort' ? 'modelDefault' : 'selectOption')),
+          value && !choices.some(choice => choice.id === value) && h('option', { value }, value),
+          ...choices.map(({ id, name }) => h('option', { key: id, value: id }, name)),
+        );
+      }
+
       if (snapshot.status !== 'ready') {
         return h('p', { role: 'status' }, t(snapshot.status === 'loading' ? 'loading' : 'unavailable'));
       }
 
       return h('form', { onSubmit: apply, 'aria-busy': saving, style: { display: 'grid', gap: 12 } },
         h('p', { style: noteStyle }, t('help')),
+        defaultRoute && h('p', { style: noteStyle },
+          `${t(selection?.next || selection?.lastUsed ? 'sessionRoute' : 'defaultRoute')} · ${describeRoute(defaultRoute, t)}`),
         !canWrite && h('p', { role: 'status' }, t('readOnly')),
         ...roles.map(role => {
           const edited = Object.hasOwn(draft?.edits ?? {}, role);
           const edit = draft?.edits[role];
-          const values = readFields(edited ? (edit ?? base[role]) : current[role]);
+          const values = readFields((edited ? (edit ?? base[role]) : current[role]) ?? defaultRoute);
+          const models = groups.find(group => group.id === values.provider)?.models ?? [];
+          const model = models.find(model => model.id === values.model);
+          const choices = { provider: groups, model: models, reasoningEffort: model?.reasoning?.efforts ?? [] };
           const overridden = hasOverride(role);
           return h('fieldset', {
             key: role, disabled: !canWrite || saving,
@@ -201,12 +274,8 @@ window.__ModuleLoader__.load({
           h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 170px), 1fr))', gap: 8 } },
             ...fields.map(field => h('label', { key: field, style: { display: 'grid', gap: 4 } },
               t(field),
-              h('input', {
-                type: 'text', name: `${role}.${field}`, value: values[field], style: inputStyle,
-                autoComplete: 'off', spellCheck: false, dir: 'ltr',
-                'aria-invalid': field !== 'reasoningEffort' && invalid.has(role) && !values[field].trim(),
-                onChange: event => stage(role, { ...values, [field]: event.target.value }),
-              }),
+              routeControl(role, field, values, choices[field], field === 'reasoningEffort'
+                ? Boolean(model) : choices[field].length > 0),
             )),
           ),
           h('p', { style: noteStyle }, `${t('inherited')} · ${describeRoute(base[role], t)}`),
@@ -238,18 +307,31 @@ window.__ModuleLoader__.load({
     }
 
     return {
-      inject: ['slots', 'locale', 'configForms'],
+      inject: ['slots', 'locale', 'configForms', 'uiSession', 'remote', 'remote.models'],
       apply(ctx) {
         const form = ctx.configForms.get(namespace);
         ctx.effect(() => ctx.locale.register(namespace, dictionaries), 'Agent Teams routing locale');
-        ctx.effect(() => ctx.configForms.whileServed([namespace], () =>
-          ctx.slots.inject(slot, () => ctx.slots.register({
-            name: slot,
-            key: `@local/agent-team-dsh-presets#${namespace}`,
-            locale: namespace,
-          }, ({ t, view }) => view === 'summary' ? t('summary') : h(RoutingForm, { form, t })),
-          ),
-        ), 'Agent Teams routing form');
+        const t = ctx.locale.bind(namespace);
+        ctx.effect(() => ctx.configForms.whileServed([namespace], () => {
+          const dispose = [
+            ctx.slots.inject(slot, () => ctx.slots.register({
+              name: slot,
+              key: `@local/agent-team-dsh-presets#${namespace}`,
+              locale: namespace,
+            }, ({ t, view }) => view === 'summary' ? t('summary') : h(RoutingForm, { form, t, ctx }))),
+            ctx.slots.inject('settings.section', () => ctx.slots.register({
+              name: 'settings.section',
+              id: namespace,
+              order: 35,
+              label: () => t('title'),
+              locale: namespace,
+            }, ({ t }) => h('section', { style: { padding: '24px', maxWidth: 880 } },
+              h('h2', { style: { marginTop: 0 } }, t('title')),
+              h(RoutingForm, { form, t, ctx }),
+            ))),
+          ];
+          return () => dispose.forEach(off => off());
+        }), 'Agent Teams routing settings');
       },
     };
   },

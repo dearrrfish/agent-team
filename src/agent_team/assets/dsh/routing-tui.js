@@ -5,10 +5,10 @@ const DELIMITER = '::';
 const FORMAT = 'provider :: model [:: effort]';
 const TITLES = {
   explorer: ['Explorer', '探索员'],
-  'design-agent': ['Design agent', '设计员'],
-  implementer: ['Implementer', '实现员'],
-  ops: ['Ops', '运维员'],
-  reviewer: ['Reviewer', '审阅员'],
+  'design-agent': ['Design agent', '设计师'],
+  implementer: ['Implementer', '实现者'],
+  ops: ['Operations', '运维'],
+  reviewer: ['Reviewer', '审阅者'],
 };
 
 function formatRoute(value) {
@@ -36,8 +36,8 @@ function parseRoute(text) {
   return { kind: 'set', value };
 }
 
-const title = 'Role routing';
-const descriptions = { zh: '角色路由' };
+const title = 'Agent Teams Role Presets';
+const descriptions = { zh: 'Agent Teams 角色预设' };
 const section = {
   ns: ROUTING_NAMESPACE,
   title,

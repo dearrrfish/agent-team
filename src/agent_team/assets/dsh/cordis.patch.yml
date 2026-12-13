@@ -10,7 +10,7 @@
         bundledSkillDir: !!js >-
           process.getBuiltinModule('node:path').join(process.getBuiltinModule('node:path').dirname(process.getBuiltinModule('node:module').createRequire(baseUrl).resolve('@local/agent-team-dsh-presets/role-policy')), 'skills')
     - id: preset-agent-team-coordinator
-      name: '@deepseek-ai/dsh-agent-preset'
+      name: '@local/agent-team-dsh-presets/preset/coordinator'
       config:
         id: agent-team-coordinator
         name: Coordinator
@@ -81,7 +81,7 @@
             config:
               role: coordinator
     - id: preset-agent-team-explorer
-      name: '@deepseek-ai/dsh-agent-preset'
+      name: '@local/agent-team-dsh-presets/preset/explorer'
       config:
         id: agent-team-explorer
         name: Explorer
@@ -115,7 +115,7 @@
             config:
               role: explorer
     - id: preset-agent-team-design-agent
-      name: '@deepseek-ai/dsh-agent-preset'
+      name: '@local/agent-team-dsh-presets/preset/design-agent'
       config:
         id: agent-team-design-agent
         name: Design agent
@@ -150,10 +150,10 @@
             config:
               role: design-agent
     - id: preset-agent-team-implementer
-      name: '@deepseek-ai/dsh-agent-preset'
+      name: '@local/agent-team-dsh-presets/preset/implementer'
       config:
         id: agent-team-implementer
-        name: Implementation worker
+        name: Implementer
         description: Implements and verifies an assigned change within its approved scope.
         plugins:
           - id: persona
@@ -189,10 +189,10 @@
             config:
               role: implementer
     - id: preset-agent-team-ops
-      name: '@deepseek-ai/dsh-agent-preset'
+      name: '@local/agent-team-dsh-presets/preset/ops'
       config:
         id: agent-team-ops
-        name: Operations worker
+        name: Operations
         description: Handles scoped packaging, CI, and infrastructure changes.
         plugins:
           - id: persona
@@ -230,10 +230,10 @@
             config:
               role: ops
     - id: preset-agent-team-reviewer
-      name: '@deepseek-ai/dsh-agent-preset'
+      name: '@local/agent-team-dsh-presets/preset/reviewer'
       config:
         id: agent-team-reviewer
-        name: Independent reviewer
+        name: Reviewer
         description: Reviews a supplied change using read-only tools.
         plugins:
           - id: persona

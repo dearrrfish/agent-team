@@ -11,16 +11,19 @@ const slot = 'plugins.row.config';
 const namespace = 'agent-team-routing';
 const packageName = '@local/agent-team-dsh-presets';
 
-function harness({ writable = true, base = {}, user = {} } = {}) {
+function harness({ writable = true, base = {}, user = {}, catalog, modelSelection } = {}) {
   const hooks = [];
   const effects = [];
   const calls = [];
   let cursor = 0;
-  let subscription;
+  const listeners = new Map();
+  const observable = value => ({ subscribe: () => () => {}, getSnapshot: () => value });
   let served = false;
   let watcher;
   let disposeRegistration;
   let entry;
+  let settings;
+  let activeLocale = 'en';
   let module;
   let dictionaries;
   let snapshot;
@@ -40,14 +43,19 @@ function harness({ writable = true, base = {}, user = {} } = {}) {
         hooks[index] = typeof update === 'function' ? update(hooks[index]) : update;
       }];
     },
+    useEffect(effect) {
+      const index = cursor++;
+      hooks[index] ??= effect() ?? (() => {});
+    },
     useSyncExternalStore(subscribe, getSnapshot) {
-      subscription ??= subscribe(() => {});
+      const index = cursor++;
+      hooks[index] ??= subscribe(() => {});
       return getSnapshot();
     },
   };
 
   function update(revision, routes) {
-    snapshot = { status: 'ready', writable, revision, base: { routes: base }, user: routes ? { routes } : {}, value: { routes: routes ?? base } };
+    snapshot = { status: 'ready', writable, revision, base: { routes: base }, user: routes ? { routes } : {}, value: { routes: { ...base, ...routes } } };
   }
   update(0, Object.keys(user).length ? user : undefined);
 
@@ -55,18 +63,17 @@ function harness({ writable = true, base = {}, user = {} } = {}) {
     getSnapshot: () => snapshot,
     subscribe: listener => {
       assert.equal(typeof listener, 'function');
-      return () => { subscription = undefined; };
+      return () => {};
     },
     async mutate(operations, revision) {
       const ops = structuredClone(operations);
       calls.push({ ops, revision });
       if (outcome) return outcome();
       if (revision !== snapshot.revision) return false;
-      const next = { ...snapshot.value.routes };
+      const next = { ...snapshot.user.routes };
       for (const { op, path: [root, role], value } of ops) {
         assert.equal(root, 'routes');
         if (op === 'set') next[role] = value;
-        else if (Object.hasOwn(base, role)) next[role] = base[role];
         else delete next[role];
       }
       update(revision + 1, next);
@@ -89,10 +96,18 @@ function harness({ writable = true, base = {}, user = {} } = {}) {
     assert.equal(id, 'react');
     return react;
   });
-  assert.deepEqual(Array.from(plugin.inject), ['slots', 'locale', 'configForms']);
+  assert.deepEqual(Array.from(plugin.inject), ['slots', 'locale', 'configForms', 'uiSession', 'remote', 'remote.models']);
+  function on(event, handler) {
+    listeners.set(event, handler);
+    return () => listeners.delete(event);
+  }
   plugin.apply({
     effect: effect => effects.push(effect()),
+    on,
+    remote: { $on: on, models: { catalog: async () => ({ ok: Boolean(catalog), value: catalog }) } },
+    uiSession: { adapter: { current: observable({ keyedHooks: { projection: () => observable(modelSelection) } }) } },
     locale: {
+      bind: () => key => dictionaries[activeLocale][key],
       register(ns, registered) {
         assert.equal(ns, namespace);
         dictionaries = structuredClone(registered);
@@ -113,14 +128,23 @@ function harness({ writable = true, base = {}, user = {} } = {}) {
     },
     slots: {
       inject(name, register) {
-        assert.equal(name, slot);
+        assert.ok([slot, 'settings.section'].includes(name));
         return register();
       },
       register(options, renderer) {
+        if (options.name === 'settings.section') {
+          assert.equal(options.id, namespace);
+          settings = { options, renderer };
+          return () => { settings = undefined; };
+        }
         assert.equal(entry, undefined);
         assert.deepEqual(structuredClone(options), { name: slot, key: `${packageName}#${namespace}`, locale: namespace });
         entry = renderer;
-        return () => { entry = undefined; subscription?.(); hooks.length = 0; };
+        return () => {
+          entry = undefined;
+          for (const hook of hooks) if (typeof hook === 'function') hook();
+          hooks.length = 0;
+        };
       },
     },
   });
@@ -142,6 +166,10 @@ function harness({ writable = true, base = {}, user = {} } = {}) {
     calls, setServed, render, update,
     get entry() { return entry; },
     get dictionaries() { return dictionaries; },
+    get settings() { return settings; },
+    setLocale(locale) { activeLocale = locale; },
+    listeners,
+    refreshCatalog() { return listeners.get('llm/models-updated')(); },
     snapshot: () => snapshot,
     summary: locale => slotView('summary', locale),
     fail: next => { outcome = next; },
@@ -175,6 +203,10 @@ test('lazy factory registers a localized row only while the namespace is served'
   ui.setServed(true);
   assert.equal(ui.summary('en'), en.summary);
   assert.equal(ui.summary('zh'), zh.summary);
+  assert.equal(ui.settings.options.label(), en.title);
+  ui.setLocale('zh');
+  assert.equal(ui.settings.options.label(), zh.title);
+  assert.ok(text(ui.settings.renderer({ t: key => zh[key] })).includes(zh.title));
   assert.deepEqual(nodes(ui.render('zh'), 'legend').map(text), [zh.explorer, zh['design-agent'], zh.implementer, zh.ops, zh.reviewer]);
   assert.equal(nodes(ui.render(), 'input').length, 15);
   ui.setServed(false);
@@ -184,6 +216,43 @@ test('lazy factory registers a localized row only while the namespace is served'
   ui.dispose();
   assert.equal(ui.entry, undefined);
   assert.equal(ui.dictionaries, undefined);
+});
+
+test('catalog choices default to the current session and preserve unlisted routes', async () => {
+  const current = { provider: 'first', model: 'second', reasoningEffort: 'high' };
+  const saved = { provider: 'legacy', model: 'archived', reasoningEffort: 'custom' };
+  const ui = harness({
+    modelSelection: { next: current },
+    user: { ops: saved },
+    catalog: {
+      default: { provider: 'other', model: 'fast' },
+      groups: [
+        { id: 'first', name: 'First provider', models: [
+          { id: 'first', name: 'First model' },
+          { id: 'second', name: 'Second model', reasoning: { efforts: [{ id: 'high', name: 'High' }] } },
+        ] },
+        { id: 'other', name: 'Other provider', models: [{ id: 'fast', name: 'Fast model' }] },
+      ],
+    },
+  });
+  ui.setServed(true);
+  ui.render();
+  await ui.refreshCatalog();
+  const control = name => select(ui.render(), 'select', node => node.props.name === name);
+  assert.equal(control('explorer.provider').props.value, 'first');
+  assert.equal(control('explorer.model').props.value, 'second');
+  assert.equal(control('explorer.reasoningEffort').props.value, 'high');
+  assert.equal(control('ops.provider').props.value, 'legacy');
+  assert.equal(select(ui.render(), 'input', node => node.props.name === 'ops.model').props.value, 'archived');
+  assert.deepEqual(ui.calls, []);
+  control('explorer.provider').props.onChange({ target: { value: 'other' } });
+  assert.equal(control('explorer.model').props.value, 'fast');
+  assert.equal(control('explorer.reasoningEffort').props.value, '');
+  await ui.apply();
+  assert.deepEqual(ui.calls[0].ops, [{ op: 'set', path: ['routes', 'explorer'], value: { provider: 'other', model: 'fast' } }]);
+  ui.setServed(false);
+  assert.equal(ui.settings, undefined);
+  assert.equal(ui.listeners.size, 0);
 });
 
 test('Apply submits new routes and a staged Clear in one mutation with the served revision', async () => {
@@ -206,7 +275,7 @@ test('Apply submits new routes and a staged Clear in one mutation with the serve
     { op: 'set', path: ['routes', 'reviewer'], value: { provider: 'custom', model: 'group/review', reasoningEffort: 'high' } },
   ] }]);
   assert.deepEqual(ui.snapshot().value.routes.explorer, inherited);
-  assert.deepEqual(ui.snapshot().user.routes.explorer, inherited);
+  assert.equal(ui.snapshot().user.routes.explorer, undefined);
   const cleared = select(ui.render(), 'fieldset', node => text(node).startsWith(en.explorer));
   assert.equal(select(cleared, 'button', node => text(node) === en.clear).props.disabled, true);
   assert.ok(text(ui.render()).includes(en.saved));

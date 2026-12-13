@@ -106,8 +106,8 @@ test('registers a bilingual native settings page with one whole-route field per 
   assert.equal(ctx.parent, owner.ctx);
   assert.equal(section.ns, ROUTING_NAMESPACE);
   assert.equal(section.page.id, ROUTING_NAMESPACE);
-  assert.equal(section.page.title, 'Role routing');
-  assert.equal(section.page.descriptions.zh, '角色路由');
+  assert.equal(section.page.title, 'Agent Teams Role Presets');
+  assert.equal(section.page.descriptions.zh, 'Agent Teams 角色预设');
   assert.deepEqual(section.fields.map(field => field.path), Object.keys(ROUTING_ROLES).map(role => ['routes', role]));
   for (const field of section.fields) {
     assert.equal(field.kind, 'text');
