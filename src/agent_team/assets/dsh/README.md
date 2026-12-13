@@ -44,5 +44,50 @@ according to its active configuration.
 Keep write scopes disjoint in the shared workspace. The lead reviews worker
 results and verifies the integrated change after members record task progress.
 
-To roll back, uninstall this bundle in DSH. Open a fresh session to verify the
-configuration. Existing run and task records need no migration.
+Each role includes an isolated native compaction and tool-result-pruning group
+with `/compact`. DSH uses pressure-triggered pruning and summarization, with one
+overflow recovery retry. The bundle sets `headroomTokens: 8192` and summary
+`maxTokens: 8192`; native pressure and retention ratios are 0.8 and 0.16. The
+session route supplies the summary model by default. For a 32,768-token window
+and 4,096-token request output reservation, pressure starts at 20,480 tokens.
+Tune these budgets for the actual model window and output reservation.
+
+Use the DSH profile patch to edit the target role's complete plugin list.
+In the `compaction-basic` row, add an exact route override to its `config`.
+Replace the example provider and model with your route.
+
+```yaml
+headroomTokens: 8192
+maxTokens: 8192
+modelPolicies:
+  - provider: example-provider
+    model: example-model
+    headroomTokens: 2048
+    maxTokens: 2048
+```
+
+To disable the capability for one role, set `disabled: true` on its
+`compaction` group or remove the group from that role's complete list. This
+also removes `/compact`. In `$DSH_HOME/profiles/<profile>/cordis.patch.yml`
+(default home `~/.dsh`), target the top-level `preset-agent-team-<role>` row;
+its `config` replaces the whole preset config, including `plugins`, rather than
+merging nested rows. Copy the current complete config and preserve its tools,
+delegation and `role-policy`. `--patch` overlays use the same replacement rule.
+Other roles keep their own groups. Saved overrides can mask future bundle
+updates, so review them when upgrading. Open a fresh session to verify changes;
+remove the preset override or restore its original complete config to recover
+the defaults. Keep durable decisions and evidence in tasks, plans, reports and
+the working tree.
+
+To roll back an upgrade, reinstall the previous bundle in the affected
+profile. Substitute the profile name and the absolute path to the previous
+bundle in this command.
+
+```sh
+dsh plugin --profile web add file:/absolute/path/to/previous-bundle
+```
+
+Remove any preset overrides introduced for the upgrade, then open a fresh
+session and verify all six role presets are available. Existing sessions and
+task records need no migration. To remove the role presets entirely, uninstall
+this bundle in DSH.

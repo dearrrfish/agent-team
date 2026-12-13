@@ -142,6 +142,14 @@ class CliTests(unittest.TestCase):
                     self.assertEqual("write: false" in preset, role in read_only_roles)
                     self.assertEqual("edit: false" in preset, role in read_only_roles)
                     self.assertNotIn("readImage: false", preset)
+                    compaction = preset.split("          - id: compaction\n", 1)[1].split(
+                        "          - id: role-policy\n", 1
+                    )[0]
+                    self.assertIn("name: cordis:group\n            group: true", compaction)
+                    self.assertIn("isolate:\n              compaction: true\n              toolResultPruner: true", compaction)
+                    for plugin in ("compaction-basic", "command-compact", "compaction-tool-result-pruner"):
+                        self.assertIn(f"'@deepseek-ai/dsh-{plugin}'", compaction)
+                    self.assertIn("headroomTokens: 8192\n                  maxTokens: 8192", compaction)
             self.assertNotIn("subagent_fork", patch_text)
             self.assertIn("id: agent-team-shared-skills", patch_text)
             self.assertNotIn("dsh-delivery", patch_text)

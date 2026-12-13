@@ -87,6 +87,53 @@ separate step in DSH. If `team-coordinate` or
 copy, substituting the target originally installed. Use `--scope project` for
 a managed project copy. Update a hand-maintained copy at its source.
 
+## Context management for role presets
+
+Each of the six role presets includes a preset-local isolated DSH compaction
+and tool-result-pruning group, including `/compact`. Automatic compaction uses
+the native pressure threshold and retention ratios (0.8 and 0.16), prunes
+eligible tool results before summarizing when needed, and allows one native
+context-overflow recovery retry. The bundle sets `headroomTokens` and summary
+`maxTokens` to 8192; the summary uses the session route by default. For a
+32,768-token window with a 4,096-token request output reservation, the pressure
+threshold is 20,480 tokens. Actual budgets depend on the routed model and its
+output reservation; small windows may require a smaller headroom and summary
+budget. The host's token meter and output spill policy remain in use.
+
+To customize one role, edit its complete `config.plugins` in the DSH profile
+patch at `$DSH_HOME/profiles/<profile>/cordis.patch.yml` (default home `~/.dsh`).
+In the `compaction-basic` row of the `agent-team-explorer` preset, use the
+following `config` with the exact routed provider and model IDs and budgets
+appropriate for that model.
+
+```yaml
+headroomTokens: 8192
+maxTokens: 8192
+modelPolicies:
+  - provider: example-provider
+    model: example-model
+    headroomTokens: 2048
+    maxTokens: 2048
+```
+
+To turn off the whole capability for that role, set `disabled: true` on its
+`compaction` group in the same complete plugin list, or remove that group. This
+also removes its `/compact` command. Preserve every other plugin row, including
+tools, delegation, and `role-policy`. A profile patch targets the top-level
+`preset-agent-team-explorer` row by ID; its `config` replaces the entire preset
+config, including the plugin list, rather than merging individual nested rows.
+Copy the complete current preset config before editing it. The same replacement
+rule applies to a `--patch` overlay. Other roles retain their own groups.
+Saved preset overrides can also mask later bundle updates; review them on upgrade.
+
+After changing a preset, open a fresh session and verify the chosen role. To
+restore defaults, remove the relevant preset override (or restore its original
+complete config) and open another fresh session. To roll back an upgrade,
+restore the previous bundle and remove overrides introduced for it; existing
+sessions and task records do not need migration. Keep decisions and evidence in
+the task board, plans, reports, and working tree so they remain available after
+summarization.
+
 ## Coordinate work on the native board
 
 Enable Team mode in the root session and load `team-coordinate`. The root and
