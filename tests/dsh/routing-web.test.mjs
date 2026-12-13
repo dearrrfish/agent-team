@@ -31,6 +31,7 @@ function harness({ writable = true, base = {}, user = {}, catalog, modelSelectio
 
   const react = {
     createElement: (type, props, ...children) => ({ type, props, children }),
+    useId: () => 'test-form',
     useRef(initial) {
       const index = cursor++;
       hooks[index] ??= { current: initial };
@@ -162,8 +163,23 @@ function harness({ writable = true, base = {}, user = {}, catalog, modelSelectio
     return component.type(component.props);
   }
 
+  function open(role) {
+    const header = select(render(), 'button', node => node.props.id === `test-form-${role}-header`);
+    if (!header.props['aria-expanded']) header.props.onClick();
+  }
+
+  function control(role, field, type = 'select') {
+    open(role);
+    return select(render(), type, node => node.props.name === `${role}.${field}`);
+  }
+
+  function mode(role, value) {
+    const field = control(role, 'mode');
+    if (field.props.value !== value) field.props.onChange({ target: { value } });
+  }
+
   return {
-    calls, setServed, render, update,
+    calls, setServed, render, update, open, control, mode,
     get entry() { return entry; },
     get dictionaries() { return dictionaries; },
     get settings() { return settings; },
@@ -174,7 +190,11 @@ function harness({ writable = true, base = {}, user = {}, catalog, modelSelectio
     summary: locale => slotView('summary', locale),
     fail: next => { outcome = next; },
     dispose: () => effects.reverse().forEach(off => off()),
-    change(name, value) { select(render(), 'input', node => node.props.name === name).props.onChange({ target: { value } }); },
+    change(name, value) {
+      const [role, field] = name.split('.');
+      mode(role, 'custom');
+      control(role, field, 'input').props.onChange({ target: { value } });
+    },
     click(label, root = render()) { select(root, 'button', node => text(node) === label).props.onClick(); },
     apply: () => render().props.onSubmit({ preventDefault() {} }),
   };
@@ -207,8 +227,10 @@ test('lazy factory registers a localized row only while the namespace is served'
   ui.setLocale('zh');
   assert.equal(ui.settings.options.label(), zh.title);
   assert.ok(text(ui.settings.renderer({ t: key => zh[key] })).includes(zh.title));
-  assert.deepEqual(nodes(ui.render('zh'), 'legend').map(text), [zh.explorer, zh['design-agent'], zh.implementer, zh.ops, zh.reviewer]);
-  assert.equal(nodes(ui.render(), 'input').length, 15);
+  const cards = nodes(ui.render('zh'), 'h3');
+  assert.deepEqual(cards.map(card => text(nodes(card, 'strong')[0])), [zh.explorer, zh['design-agent'], zh.implementer, zh.ops, zh.reviewer]);
+  assert.deepEqual(cards.map(card => nodes(card, 'button')[0].props['aria-expanded']), [true, false, false, false, false]);
+  assert.equal(nodes(ui.render(), 'input').length, 0);
   ui.setServed(false);
   assert.equal(ui.entry, undefined);
   ui.setServed(true);
@@ -238,16 +260,17 @@ test('catalog choices default to the current session and preserve unlisted route
   ui.setServed(true);
   ui.render();
   await ui.refreshCatalog();
-  const control = name => select(ui.render(), 'select', node => node.props.name === name);
-  assert.equal(control('explorer.provider').props.value, 'first');
-  assert.equal(control('explorer.model').props.value, 'second');
-  assert.equal(control('explorer.reasoningEffort').props.value, 'high');
-  assert.equal(control('ops.provider').props.value, 'legacy');
-  assert.equal(select(ui.render(), 'input', node => node.props.name === 'ops.model').props.value, 'archived');
+  assert.equal(ui.control('explorer', 'mode').props.value, 'follow');
+  ui.mode('explorer', 'custom');
+  assert.equal(ui.control('explorer', 'provider').props.value, 'first');
+  assert.equal(ui.control('explorer', 'model').props.value, 'second');
+  assert.equal(ui.control('explorer', 'reasoningEffort').props.value, 'high');
+  assert.equal(ui.control('ops', 'provider').props.value, 'legacy');
+  assert.equal(ui.control('ops', 'model', 'input').props.value, 'archived');
   assert.deepEqual(ui.calls, []);
-  control('explorer.provider').props.onChange({ target: { value: 'other' } });
-  assert.equal(control('explorer.model').props.value, 'fast');
-  assert.equal(control('explorer.reasoningEffort').props.value, '');
+  ui.control('explorer', 'provider').props.onChange({ target: { value: 'other' } });
+  assert.equal(ui.control('explorer', 'model').props.value, 'fast');
+  assert.equal(ui.control('explorer', 'reasoningEffort').props.value, '');
   await ui.apply();
   assert.deepEqual(ui.calls[0].ops, [{ op: 'set', path: ['routes', 'explorer'], value: { provider: 'other', model: 'fast' } }]);
   ui.setServed(false);
@@ -259,9 +282,8 @@ test('Apply submits new routes and a staged Clear in one mutation with the serve
   const inherited = { provider: 'inherited', model: 'group/default' };
   const ui = harness({ base: { explorer: inherited }, user: { explorer: { provider: 'override', model: 'group/old' } } });
   ui.setServed(true);
-  const explorer = select(ui.render(), 'fieldset', node => text(node).startsWith(en.explorer));
-  ui.click(en.clear, explorer);
-  assert.equal(select(ui.render(), 'input', node => node.props.name === 'explorer.model').props.value, 'group/default');
+  ui.mode('explorer', 'follow');
+  assert.match(text(ui.render()), /group\/default/);
   ui.change('design-agent.provider', ' custom ');
   ui.change('design-agent.model', ' group/fast ');
   ui.change('reviewer.provider', 'custom');
@@ -276,8 +298,7 @@ test('Apply submits new routes and a staged Clear in one mutation with the serve
   ] }]);
   assert.deepEqual(ui.snapshot().value.routes.explorer, inherited);
   assert.equal(ui.snapshot().user.routes.explorer, undefined);
-  const cleared = select(ui.render(), 'fieldset', node => text(node).startsWith(en.explorer));
-  assert.equal(select(cleared, 'button', node => text(node) === en.clear).props.disabled, true);
+  assert.equal(ui.control('explorer', 'mode').props.value, 'follow');
   assert.ok(text(ui.render()).includes(en.saved));
   ui.change('reviewer.reasoningEffort', '');
   await ui.apply();
@@ -316,8 +337,8 @@ test('invalid and read-only forms cannot write and unsaved routes can be discard
   assert.ok(text(ui.render()).includes(en.invalid));
   await ui.apply();
   assert.deepEqual(ui.calls, []);
-  ui.click(en.clear, select(ui.render(), 'fieldset', node => text(node).startsWith(en.ops)));
-  assert.equal(select(ui.render(), 'input', node => node.props.name === 'ops.provider').props.value, '');
+  ui.mode('ops', 'follow');
+  assert.equal(nodes(ui.render(), 'input').length, 0);
   const readOnly = harness({ writable: false });
   readOnly.setServed(true);
   const page = readOnly.render();
@@ -347,5 +368,5 @@ test('refusals and transport failures preserve the draft and pending writes are 
   assert.ok(!text(ui.render()).includes('transport details'));
   assert.equal(select(ui.render(), 'input', node => node.props.name === 'reviewer.model').props.value, 'group/review');
   ui.click(en.discard);
-  assert.equal(select(ui.render(), 'input', node => node.props.name === 'reviewer.model').props.value, '');
+  assert.equal(ui.control('reviewer', 'mode').props.value, 'follow');
 });

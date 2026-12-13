@@ -6,7 +6,6 @@
   "routing": {
     "title": "Agent Teams Role Presets",
     "summary": "Choose a provider and model for each delegation role.",
-    "help": "Choose a model route for each role. Clear restores the inherited route when you apply your changes.",
     "explorer": "Explorer",
     "design-agent": "Design agent",
     "implementer": "Implementer",
@@ -15,10 +14,8 @@
     "provider": "Provider",
     "model": "Model",
     "reasoningEffort": "Reasoning effort",
-    "inherited": "Inherited route",
     "defaultRoute": "DSH default route",
     "current": "Currently saved",
-    "clear": "Clear",
     "clearPending": "Clear on apply",
     "apply": "Apply",
     "applying": "Applying…",
@@ -33,6 +30,10 @@
     "readOnly": "Role routing settings are read-only.",
     "sessionRoute": "Current session",
     "modelDefault": "Model default",
-    "selectOption": "Select an option"
+    "selectOption": "Select an option",
+    "routeMode": "Model route",
+    "follow": "Follow default route",
+    "custom": "Custom route",
+    "unsaved": "Unsaved changes"
   }
 }

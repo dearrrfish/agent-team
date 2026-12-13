@@ -1,7 +1,7 @@
 window.__ModuleLoader__.load({
   id: '@local/agent-team-dsh-presets',
   factory(require) {
-    const { createElement: h, useEffect, useRef, useState, useSyncExternalStore } = require('react');
+    const { createElement: h, useEffect, useId, useRef, useState, useSyncExternalStore } = require('react');
     const absent = { subscribe: () => () => {}, getSnapshot: () => undefined };
     const namespace = 'agent-team-routing';
     const slot = 'plugins.row.config';
@@ -14,7 +14,6 @@ window.__ModuleLoader__.load({
       en: {
         title: 'Agent Teams Role Presets',
         summary: 'Choose a provider and model for each delegation role.',
-        help: 'Choose a model route for each role. Clear restores the inherited route when you apply your changes.',
         explorer: 'Explorer',
         'design-agent': 'Design agent',
         implementer: 'Implementer',
@@ -23,10 +22,8 @@ window.__ModuleLoader__.load({
         provider: 'Provider',
         model: 'Model',
         reasoningEffort: 'Reasoning effort',
-        inherited: 'Inherited route',
         defaultRoute: 'DSH default route',
         current: 'Currently saved',
-        clear: 'Clear',
         clearPending: 'Clear on apply',
         apply: 'Apply',
         applying: 'Applying…',
@@ -42,11 +39,14 @@ window.__ModuleLoader__.load({
         sessionRoute: 'Current session',
         modelDefault: 'Model default',
         selectOption: 'Select an option',
+        routeMode: 'Model route',
+        follow: 'Follow default route',
+        custom: 'Custom route',
+        unsaved: 'Unsaved changes',
       },
       zh: {
         title: 'Agent Teams 角色预设',
         summary: '为每个派发角色选择提供方和模型。',
-        help: '为各角色选择模型路由。选择「清除」后，应用更改即可恢复继承的路由。',
         explorer: '探索员',
         'design-agent': '设计师',
         implementer: '实现者',
@@ -55,10 +55,8 @@ window.__ModuleLoader__.load({
         provider: '提供方',
         model: '模型',
         reasoningEffort: '推理强度',
-        inherited: '继承的路由',
         defaultRoute: 'DSH 默认路由',
         current: '当前已保存',
-        clear: '清除',
         clearPending: '应用时清除',
         apply: '应用',
         applying: '应用中…',
@@ -74,6 +72,10 @@ window.__ModuleLoader__.load({
         sessionRoute: '当前会话',
         modelDefault: '模型默认',
         selectOption: '请选择',
+        routeMode: '模型路由',
+        follow: '跟随默认路由',
+        custom: '自定义路由',
+        unsaved: '有未保存的更改',
       },
     };
 
@@ -83,7 +85,12 @@ window.__ModuleLoader__.load({
       background: 'var(--dsw-alias-bg-layer-1)', color: 'var(--dsw-alias-label-primary)',
       font: 'inherit',
     };
-    const controlsStyle = { display: 'flex', flexWrap: 'wrap', gap: 8 };
+    const cardGridStyle = {
+      display: 'grid', alignItems: 'start', gap: 12,
+      gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, max(235px, calc((100% - 12px) / 2))), 1fr))',
+    };
+    const cardHighlight = 'color-mix(in srgb, var(--dsw-alias-bg-layer-2) 91%, var(--dsw-static-amber-500, #f59e0b))';
+    const controlsStyle = { display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8 };
     const noteStyle = { color: 'var(--dsw-alias-label-secondary)', overflowWrap: 'anywhere' };
     const buttonStyle = {
       border: '1px solid var(--dsw-alias-border-l3)', borderRadius: 6,
@@ -145,6 +152,8 @@ window.__ModuleLoader__.load({
       const [draft, setDraft] = useState(null);
       const [notice, setNotice] = useState(null);
       const [saving, setSaving] = useState(false);
+      const [openRole, setOpenRole] = useState(roles[0]);
+      const formId = useId();
       const submitting = useRef(false);
       const current = snapshot.value?.routes ?? {};
       const base = snapshot.base?.routes ?? {};
@@ -172,7 +181,7 @@ window.__ModuleLoader__.load({
         }
         const value = { provider, model };
         if (reasoningEffort) value.reasoningEffort = reasoningEffort;
-        if (fields.some(field => value[field] !== current[role]?.[field])) {
+        if (!hasOverride(role) || fields.some(field => value[field] !== current[role]?.[field])) {
           operations.push({ op: 'set', path, value });
         }
       }
@@ -253,48 +262,85 @@ window.__ModuleLoader__.load({
         return h('p', { role: 'status' }, t(snapshot.status === 'loading' ? 'loading' : 'unavailable'));
       }
 
-      return h('form', { onSubmit: apply, 'aria-busy': saving, style: { display: 'grid', gap: 12 } },
-        h('p', { style: noteStyle }, t('help')),
-        defaultRoute && h('p', { style: noteStyle },
-          `${t(selection?.next || selection?.lastUsed ? 'sessionRoute' : 'defaultRoute')} · ${describeRoute(defaultRoute, t)}`),
+      return h('form', { onSubmit: apply, 'aria-busy': saving, style: { display: 'grid', gap: 16 } },
+        h('p', { style: { ...noteStyle, margin: 0 } }, t('summary')),
+        defaultRoute && h('div', { style: {
+          ...controlsStyle, padding: '10px 14px', borderRadius: 10,
+          background: cardHighlight,
+        } },
+          h('strong', null, t(selection?.next || selection?.lastUsed ? 'sessionRoute' : 'defaultRoute')),
+          h('span', { style: noteStyle }, describeRoute(defaultRoute, t)),
+        ),
         !canWrite && h('p', { role: 'status' }, t('readOnly')),
-        ...roles.map(role => {
+        h('div', { style: cardGridStyle }, ...roles.map(role => {
           const edited = Object.hasOwn(draft?.edits ?? {}, role);
           const edit = draft?.edits[role];
-          const values = readFields((edited ? (edit ?? base[role]) : current[role]) ?? defaultRoute);
+          const custom = edited ? edit !== null : hasOverride(role);
+          const route = edited ? (edit ?? base[role]) : current[role];
+          const values = readFields(route ?? defaultRoute);
+          const expanded = openRole === role;
+          const headerId = `${formId}-${role}-header`;
+          const panelId = `${formId}-${role}-panel`;
           const models = groups.find(group => group.id === values.provider)?.models ?? [];
           const model = models.find(model => model.id === values.model);
           const choices = { provider: groups, model: models, reasoningEffort: model?.reasoning?.efforts ?? [] };
-          const overridden = hasOverride(role);
-          return h('fieldset', {
-            key: role, disabled: !canWrite || saving,
-            style: { minWidth: 0, margin: 0, padding: '8px 12px 12px', border: '1px solid var(--dsw-alias-border-l4)', borderRadius: 8 },
-          },
-          h('legend', null, t(role)),
-          h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 170px), 1fr))', gap: 8 } },
-            ...fields.map(field => h('label', { key: field, style: { display: 'grid', gap: 4 } },
-              t(field),
-              routeControl(role, field, values, choices[field], field === 'reasoningEffort'
-                ? Boolean(model) : choices[field].length > 0),
-            )),
+          const routeText = custom || route ? describeRoute(route, t) : t('follow');
+          return h('section', { key: role, style: {
+            minWidth: 0, borderRadius: 12, background: 'var(--dsw-alias-settings-card-fill, var(--dsw-alias-bg-layer-2))',
+            border: `1px solid var(${expanded ? '--dsw-alias-border-l3' : '--dsw-alias-border-l4'})`,
+          } },
+          h('h3', { style: { font: 'inherit', margin: 0 } },
+            h('button', {
+              id: headerId, type: 'button', 'aria-expanded': expanded, 'aria-controls': panelId,
+              onClick: () => setOpenRole(expanded ? null : role),
+              style: {
+                ...buttonStyle, display: 'flex', width: '100%', justifyContent: 'space-between',
+                gap: 12, textAlign: 'start', padding: '12px 14px', border: 0, borderRadius: 11,
+                background: expanded ? cardHighlight : 'transparent', cursor: 'pointer',
+              },
+            },
+            h('span', { style: { display: 'grid', gap: 3, minWidth: 0 } },
+              h('strong', null, t(role)),
+              h('span', { style: noteStyle }, invalid.has(role) ? t('invalid') : routeText),
+              notice === 'conflict' && edited && h('span', { style: noteStyle },
+                `${t('current')} · ${describeRoute(current[role], t)}`),
+            ),
+            h('span', { 'aria-hidden': true, style: { flexShrink: 0 } }, expanded ? '⌃' : '⌄'),
+            ),
           ),
-          h('p', { style: noteStyle }, `${t('inherited')} · ${describeRoute(base[role], t)}`),
-          notice === 'conflict' && edited && h('p', { style: noteStyle }, `${t('current')} · ${describeRoute(current[role], t)}`),
-          invalid.has(role) && h('p', { role: 'status' }, t('invalid')),
-          h('button', {
-            type: 'button', style: buttonStyle,
-            disabled: edit === null || (!overridden && !edited),
-            onClick: () => clear(role),
-          }, t(edit === null ? 'clearPending' : 'clear')),
+          h('div', { id: panelId, hidden: !expanded, 'aria-labelledby': headerId }, expanded &&
+            h('fieldset', { disabled: !canWrite || saving, style: { minWidth: 0, border: 0, margin: 0, padding: 14 } },
+              h('div', { style: { display: 'grid', gap: 10 } },
+                h('label', { style: { display: 'grid', gap: 4 } }, t('routeMode'),
+                  h('select', {
+                    name: `${role}.mode`, style: inputStyle, value: custom ? 'custom' : 'follow',
+                    onChange: event => event.target.value === 'follow' ? clear(role) : stage(role, values),
+                  },
+                  h('option', { value: 'follow' }, t('follow')),
+                  h('option', { value: 'custom' }, t('custom')),
+                  ),
+                ),
+                ...fields.map(field => h('label', { key: field, style: { display: 'grid', gap: 4 } },
+                  t(field),
+                  custom ? routeControl(role, field, values, choices[field], field === 'reasoningEffort'
+                    ? Boolean(model) : choices[field].length > 0)
+                    : h('span', { style: noteStyle }, values[field] || (field === 'reasoningEffort' ? t('modelDefault') : '—')),
+                )),
+                edit === null && h('span', { style: noteStyle }, t('clearPending')),
+              ),
+            ),
+          ),
           );
-        }),
-        notice && h('p', { role: notice === 'saved' ? 'status' : 'alert' }, t(notice)),
-        h('div', { style: controlsStyle },
+        })),
+        h('div', { style: { ...controlsStyle, justifyContent: 'flex-end', paddingTop: 12,
+          borderTop: '1px solid var(--dsw-alias-border-l4)' } },
+          h('span', { role: notice && notice !== 'saved' ? 'alert' : 'status', style: { ...noteStyle, marginInlineEnd: 'auto' } },
+            notice ? t(notice) : (operations.length > 0 || invalid.size > 0) && t('unsaved')),
+          draft && h('button', { type: 'button', style: buttonStyle, disabled: saving, onClick: discard }, t('discard')),
           h('button', {
-            type: 'submit', style: buttonStyle,
+            type: 'submit', style: { ...buttonStyle, background: '#79531d', color: '#fff', borderColor: '#79531d' },
             disabled: !canWrite || saving || !operations.length || invalid.size > 0 || notice === 'conflict',
           }, t(saving ? 'applying' : 'apply')),
-          draft && h('button', { type: 'button', style: buttonStyle, disabled: saving, onClick: discard }, t('discard')),
           notice === 'conflict' && h('button', {
             type: 'button', style: buttonStyle, disabled: !canWrite || saving,
             onClick: () => {
