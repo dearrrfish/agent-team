@@ -34,6 +34,6 @@
   },
   "files": [
     "cordis.patch.yml", "role-policy.js", "routing-config.js", "routing-contract.js",
-    "routing-tools.js", "routing-tui.js", "client.js", "preset.js", "skills", "locale", "icon.svg", "README.md"
+    "routing-tools.js", "routing-tui.js", "client.js", "preset.js", "skills", "locale", "docs", "icon.svg", "README.md", "README.zh.md"
   ]
 }

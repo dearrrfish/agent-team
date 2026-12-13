@@ -26,6 +26,7 @@ function harness({ writable = true, base = {}, user = {}, catalog, modelSelectio
   let activeLocale = 'en';
   let module;
   let dictionaries;
+  const presetDictionaries = {};
   let snapshot;
   let outcome;
 
@@ -110,7 +111,10 @@ function harness({ writable = true, base = {}, user = {}, catalog, modelSelectio
     locale: {
       bind: () => key => dictionaries[activeLocale][key],
       register(ns, registered) {
-        assert.equal(ns, namespace);
+        if (ns !== namespace) {
+          presetDictionaries[ns] = structuredClone(registered);
+          return () => { delete presetDictionaries[ns]; };
+        }
         dictionaries = structuredClone(registered);
         return () => { dictionaries = undefined; };
       },
@@ -182,6 +186,7 @@ function harness({ writable = true, base = {}, user = {}, catalog, modelSelectio
     calls, setServed, render, update, open, control, mode,
     get entry() { return entry; },
     get dictionaries() { return dictionaries; },
+    presetDictionaries,
     get settings() { return settings; },
     setLocale(locale) { activeLocale = locale; },
     listeners,
@@ -369,4 +374,54 @@ test('refusals and transport failures preserve the draft and pending writes are 
   assert.equal(select(ui.render(), 'input', node => node.props.name === 'reviewer.model').props.value, 'group/review');
   ui.click(en.discard);
   assert.equal(ui.control('reviewer', 'mode').props.value, 'follow');
+});
+
+
+test('both settings entries show localized help and preserve provider effort labels', async () => {
+  const route = { provider: 'p', model: 'm', reasoningEffort: 'high' };
+  const ui = harness({ modelSelection: { next: route }, user: { explorer: route }, catalog: {
+    groups: [{ id: 'p', name: 'Provider', models: [{ id: 'm', name: 'Model', reasoning: { efforts: [
+      { id: 'high', name: 'High' }, { id: 'low', name: 'Provider economy' },
+      { id: 'turbo', name: 'Turbo mode' },
+    ] } }] }],
+  } });
+  ui.setServed(true);
+  ui.render();
+  await ui.refreshCatalog();
+  for (const [lang, dict] of [['en', en], ['zh', zh]]) {
+    const page = ui.render(lang);
+    const details = select(page, 'details', () => true);
+    assert.equal(text(nodes(details, 'summary')[0]), dict.helpTitle);
+    assert.ok(text(details).includes(dict.helpText));
+    const settings = ui.settings.renderer({ t: key => dict[key] });
+    const component = nodes(settings, 'section')[0].children.find(child => typeof child?.type === 'function');
+    const helpFromSettings = component.type(component.props);
+    assert.ok(text(select(helpFromSettings, 'details', () => true)).includes(dict.helpText));
+    const options = nodes(select(page, 'select', node => node.props.name === 'explorer.reasoningEffort'), 'option');
+    assert.equal(text(options.find(option => option.props.value === 'high')), dict.effortHigh);
+    assert.equal(text(options.find(option => option.props.value === 'low')), 'Provider economy');
+    assert.equal(text(options.find(option => option.props.value === 'turbo')), 'Turbo mode');
+    assert.ok(text(page).includes(`Provider · Model · ${dict.effortHigh}`));
+  }
+  ui.control('explorer', 'reasoningEffort').props.onChange({ target: { value: 'low' } });
+  assert.ok(text(ui.render('zh')).includes('Provider · Model · Provider economy'));
+  await ui.apply();
+  assert.equal(ui.calls[0].ops[0].value.reasoningEffort, 'low');
+});
+
+
+test('preset display namespaces match the bilingual bundle locale data', () => {
+  const ui = harness();
+  const locales = Object.fromEntries(['en', 'zh'].map(lang => [lang,
+    JSON.parse(readFileSync(new URL(`locale/${lang}.json`, assets), 'utf8')).presets]));
+  assert.equal(Object.keys(ui.presetDictionaries).length, 6);
+  for (const [id, preset] of Object.entries(locales.en)) {
+    const actual = ui.presetDictionaries[`agentPreset.display.${id}`];
+    assert.deepEqual(actual, Object.fromEntries(['en', 'zh'].map(lang => [lang, {
+      'presetDisplay.name': locales[lang][id].name,
+      'presetDisplay.description': locales[lang][id].description,
+    }])));
+  }
+  ui.dispose();
+  assert.equal(Object.keys(ui.presetDictionaries).length, 0);
 });

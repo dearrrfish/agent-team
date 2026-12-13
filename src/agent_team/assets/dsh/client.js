@@ -43,6 +43,15 @@ window.__ModuleLoader__.load({
         follow: 'Follow default route',
         custom: 'Custom route',
         unsaved: 'Unsaved changes',
+        helpTitle: "How to use role routing",
+        helpText: "Choose the coordinator preset and enable Team mode in the root session. Set a custom route for each worker role, then apply your changes. Follow default route removes the role override. Changes affect subsequent delegations; existing workers keep their routes.",
+        effortNone: "None",
+        effortMinimal: "Minimal",
+        effortLow: "Low",
+        effortMedium: "Medium",
+        effortHigh: "High",
+        effortXhigh: "Extra high",
+        effortMax: "Maximum",
       },
       zh: {
         title: 'Agent Teams 角色预设',
@@ -76,7 +85,72 @@ window.__ModuleLoader__.load({
         follow: '跟随默认路由',
         custom: '自定义路由',
         unsaved: '有未保存的更改',
+        helpTitle: "如何使用角色路由",
+        helpText: "在主会话选择协调员预设并启用团队模式。为各个工作角色设置自定义路由后应用更改。选择跟随默认路由会移除该角色的覆盖设置。更改对后续派发生效，已有工作成员保留原路由。",
+        effortNone: "无",
+        effortMinimal: "最低",
+        effortLow: "低",
+        effortMedium: "中",
+        effortHigh: "高",
+        effortXhigh: "超高",
+        effortMax: "最高",
       },
+    };
+
+    // Kept in sync with locale/*.json by routing-web.test.mjs.
+    const presetDisplays = {
+      "en": {
+        "agent-team-coordinator": {
+          "name": "Coordinator",
+          "description": "Aligns scope, delegates bounded work, and integrates verified results."
+        },
+        "agent-team-explorer": {
+          "name": "Explorer",
+          "description": "Investigates repository behavior and factual questions with read-only tools."
+        },
+        "agent-team-design-agent": {
+          "name": "Design agent",
+          "description": "Proposes architecture or independently audits requirements and design."
+        },
+        "agent-team-implementer": {
+          "name": "Implementer",
+          "description": "Implements and verifies an assigned change within its approved scope."
+        },
+        "agent-team-ops": {
+          "name": "Operations",
+          "description": "Handles scoped packaging, CI, and infrastructure changes."
+        },
+        "agent-team-reviewer": {
+          "name": "Reviewer",
+          "description": "Reviews a supplied change using read-only tools."
+        }
+      },
+      "zh": {
+        "agent-team-coordinator": {
+          "name": "协调员",
+          "description": "对齐目标与验收标准，委派任务并整合验证结果。"
+        },
+        "agent-team-explorer": {
+          "name": "探索员",
+          "description": "通过只读工具调查仓库行为和事实。"
+        },
+        "agent-team-design-agent": {
+          "name": "设计师",
+          "description": "提出架构方案，或独立审查需求与设计。"
+        },
+        "agent-team-implementer": {
+          "name": "实现者",
+          "description": "在指定范围内实现并验证改动。"
+        },
+        "agent-team-ops": {
+          "name": "运维",
+          "description": "处理指定范围内的打包、CI 和基础设施改动。"
+        },
+        "agent-team-reviewer": {
+          "name": "审阅者",
+          "description": "通过只读工具独立审阅指定的改动。"
+        }
+      }
     };
 
     const inputStyle = {
@@ -105,8 +179,24 @@ window.__ModuleLoader__.load({
       };
     }
 
-    function describeRoute(route, t) {
-      return route ? fields.map(field => route[field]).filter(Boolean).join(' · ') : t('defaultRoute');
+    const effortKeys = { none: 'effortNone', minimal: 'effortMinimal', low: 'effortLow',
+      medium: 'effortMedium', high: 'effortHigh', xhigh: 'effortXhigh', max: 'effortMax' };
+
+    function effortLabel(id, name, t) {
+      const key = Object.hasOwn(effortKeys, id) ? effortKeys[id] : undefined;
+      // Translate only generic labels; provider-specific wording belongs to the provider.
+      const labels = id === 'xhigh' ? ['xhigh', 'extra high', 'extra-high']
+        : id === 'max' ? ['max', 'maximum'] : [id];
+      return key && labels.includes((name ?? id).trim().toLowerCase()) ? t(key) : (name ?? id);
+    }
+
+    function describeRoute(route, t, groups) {
+      if (!route) return t('defaultRoute');
+      const provider = groups.find(group => group.id === route.provider);
+      const model = provider?.models.find(item => item.id === route.model);
+      const effort = model?.reasoning?.efforts.find(item => item.id === route.reasoningEffort);
+      return [provider?.name ?? route.provider, model?.name ?? route.model, route.reasoningEffort &&
+        effortLabel(route.reasoningEffort, effort?.name, t)].filter(Boolean).join(' · ');
     }
 
     function useCatalog(ctx) {
@@ -254,7 +344,8 @@ window.__ModuleLoader__.load({
           h('option', { value: '', disabled: field !== 'reasoningEffort' },
             t(field === 'reasoningEffort' ? 'modelDefault' : 'selectOption')),
           value && !choices.some(choice => choice.id === value) && h('option', { value }, value),
-          ...choices.map(({ id, name }) => h('option', { key: id, value: id }, name)),
+          ...choices.map(({ id, name }) => h('option', { key: id, value: id },
+            field === 'reasoningEffort' ? effortLabel(id, name, t) : name)),
         );
       }
 
@@ -264,12 +355,14 @@ window.__ModuleLoader__.load({
 
       return h('form', { onSubmit: apply, 'aria-busy': saving, style: { display: 'grid', gap: 16 } },
         h('p', { style: { ...noteStyle, margin: 0 } }, t('summary')),
+        h('details', null, h('summary', null, t('helpTitle')),
+          h('p', { style: noteStyle }, t('helpText'))),
         defaultRoute && h('div', { style: {
           ...controlsStyle, padding: '10px 14px', borderRadius: 10,
           background: cardHighlight,
         } },
           h('strong', null, t(selection?.next || selection?.lastUsed ? 'sessionRoute' : 'defaultRoute')),
-          h('span', { style: noteStyle }, describeRoute(defaultRoute, t)),
+          h('span', { style: noteStyle }, describeRoute(defaultRoute, t, groups)),
         ),
         !canWrite && h('p', { role: 'status' }, t('readOnly')),
         h('div', { style: cardGridStyle }, ...roles.map(role => {
@@ -284,7 +377,7 @@ window.__ModuleLoader__.load({
           const models = groups.find(group => group.id === values.provider)?.models ?? [];
           const model = models.find(model => model.id === values.model);
           const choices = { provider: groups, model: models, reasoningEffort: model?.reasoning?.efforts ?? [] };
-          const routeText = custom || route ? describeRoute(route, t) : t('follow');
+          const routeText = custom || route ? describeRoute(route, t, groups) : t('follow');
           return h('section', { key: role, style: {
             minWidth: 0, borderRadius: 12, background: 'var(--dsw-alias-settings-card-fill, var(--dsw-alias-bg-layer-2))',
             border: `1px solid var(${expanded ? '--dsw-alias-border-l3' : '--dsw-alias-border-l4'})`,
@@ -303,7 +396,7 @@ window.__ModuleLoader__.load({
               h('strong', null, t(role)),
               h('span', { style: noteStyle }, invalid.has(role) ? t('invalid') : routeText),
               notice === 'conflict' && edited && h('span', { style: noteStyle },
-                `${t('current')} · ${describeRoute(current[role], t)}`),
+                `${t('current')} · ${describeRoute(current[role], t, groups)}`),
             ),
             h('span', { 'aria-hidden': true, style: { flexShrink: 0 } }, expanded ? '⌃' : '⌄'),
             ),
@@ -320,12 +413,19 @@ window.__ModuleLoader__.load({
                   h('option', { value: 'custom' }, t('custom')),
                   ),
                 ),
-                ...fields.map(field => h('label', { key: field, style: { display: 'grid', gap: 4 } },
-                  t(field),
-                  custom ? routeControl(role, field, values, choices[field], field === 'reasoningEffort'
-                    ? Boolean(model) : choices[field].length > 0)
-                    : h('span', { style: noteStyle }, values[field] || (field === 'reasoningEffort' ? t('modelDefault') : '—')),
-                )),
+                ...fields.map(field => {
+                  const value = values[field];
+                  const name = choices[field].find(item => item.id === value)?.name;
+                  const label = field === 'reasoningEffort'
+                    ? value ? effortLabel(value, name, t) : t('modelDefault')
+                    : name ?? (value || '—');
+                  return h('label', { key: field, style: { display: 'grid', gap: 4 } },
+                    t(field),
+                    custom ? routeControl(role, field, values, choices[field], field === 'reasoningEffort'
+                      ? Boolean(model) : choices[field].length > 0)
+                      : h('span', { style: noteStyle }, label),
+                  );
+                }),
                 edit === null && h('span', { style: noteStyle }, t('clearPending')),
               ),
             ),
@@ -357,6 +457,12 @@ window.__ModuleLoader__.load({
       apply(ctx) {
         const form = ctx.configForms.get(namespace);
         ctx.effect(() => ctx.locale.register(namespace, dictionaries), 'Agent Teams routing locale');
+        for (const id of Object.keys(presetDisplays.en)) {
+          const translations = Object.fromEntries(Object.entries(presetDisplays).map(([lang, presets]) => [lang, {
+            'presetDisplay.name': presets[id].name, 'presetDisplay.description': presets[id].description,
+          }]));
+          ctx.effect(() => ctx.locale.register(`agentPreset.display.${id}`, translations), `Agent Teams ${id} locale`);
+        }
         const t = ctx.locale.bind(namespace);
         ctx.effect(() => ctx.configForms.whileServed([namespace], () => {
           const dispose = [

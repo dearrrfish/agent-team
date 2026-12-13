@@ -1,7 +1,8 @@
 {
   "meta": {
     "title": "Agent Teams Role Presets",
-    "description": "Adds six role presets and shared skills for role-based delegation with DeepSeek Harness Agent Teams."
+    "description": "Adds six role presets and shared skills for role-based delegation with DeepSeek Harness Agent Teams.",
+    "detail": "docs/guide.md"
   },
   "routing": {
     "title": "Agent Teams Role Presets",
@@ -34,6 +35,41 @@
     "routeMode": "Model route",
     "follow": "Follow default route",
     "custom": "Custom route",
-    "unsaved": "Unsaved changes"
+    "unsaved": "Unsaved changes",
+    "helpTitle": "How to use role routing",
+    "helpText": "Choose the coordinator preset and enable Team mode in the root session. Set a custom route for each worker role, then apply your changes. Follow default route removes the role override. Changes affect subsequent delegations; existing workers keep their routes.",
+    "effortNone": "None",
+    "effortMinimal": "Minimal",
+    "effortLow": "Low",
+    "effortMedium": "Medium",
+    "effortHigh": "High",
+    "effortXhigh": "Extra high",
+    "effortMax": "Maximum"
+  },
+  "presets": {
+    "agent-team-coordinator": {
+      "name": "Coordinator",
+      "description": "Aligns scope, delegates bounded work, and integrates verified results."
+    },
+    "agent-team-explorer": {
+      "name": "Explorer",
+      "description": "Investigates repository behavior and factual questions with read-only tools."
+    },
+    "agent-team-design-agent": {
+      "name": "Design agent",
+      "description": "Proposes architecture or independently audits requirements and design."
+    },
+    "agent-team-implementer": {
+      "name": "Implementer",
+      "description": "Implements and verifies an assigned change within its approved scope."
+    },
+    "agent-team-ops": {
+      "name": "Operations",
+      "description": "Handles scoped packaging, CI, and infrastructure changes."
+    },
+    "agent-team-reviewer": {
+      "name": "Reviewer",
+      "description": "Reviews a supplied change using read-only tools."
+    }
   }
 }
