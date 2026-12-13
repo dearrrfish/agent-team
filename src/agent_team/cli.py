@@ -17,7 +17,7 @@ from agent_team import __version__
 from agent_team.adapters import (
     _mapped_dispatch_role,
     _mapped_role,
-    load_builtin_skills,
+    load_dsh_skills,
     load_skills,
     render_target,
     write_rendered,
@@ -652,7 +652,7 @@ def _dsh_bundle_files() -> dict[PurePosixPath, str]:
         *(f"locale/presets/{role}/{lang}.json" for role in ROLE_IDS for lang in ("en", "zh")),
     )
     files = {PurePosixPath(path): asset_text("dsh", *PurePosixPath(path).parts) for path in paths}
-    for path, content in load_builtin_skills(dsh_compatibility=True):
+    for path, content in load_dsh_skills():
         files[PurePosixPath("skills", path)] = content
     return files
 
@@ -1252,7 +1252,7 @@ def _worktree(root: Path | None, args: argparse.Namespace) -> int:
 
 def _dispatch(root: Path, args: argparse.Namespace) -> int:
     config = load_team_config(root)
-    if config.dsh_compatibility and not args.dry_run and detect_host()[0] == "dsh":
+    if not args.dry_run and detect_host()[0] == "dsh":
         return _print_failure(ValidationFailure([Diagnostic(
             "dispatch",
             "DSH owns subagent dispatch in this session. Use the DSH workflow or --dry-run to preview.",

@@ -87,7 +87,6 @@ class TeamConfig:
     target_role_overrides: Mapping[str, Mapping[str, RoleOverride]] = field(default_factory=dict)
     enabled_targets: tuple[str, ...] = DEFAULT_ENABLED_TARGETS
     target_default_presets: Mapping[str, str] = field(default_factory=dict)
-    dsh_compatibility: bool = False
 
 
 @dataclass(frozen=True)

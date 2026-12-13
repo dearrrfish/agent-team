@@ -539,13 +539,15 @@ See [DeepSeek Harness integration](docs/dsh.md).
 
 | Target | Project agents | Project skills | User agents | User skills |
 | --- | --- | --- | --- | --- |
-| Codex | `.codex/agents/` | `.agents/skills/` | `~/.codex/agents/` | `~/.agents/skills/` |
+| Codex | `.codex/agents/` | `.codex/skills/` | `~/.codex/agents/` | `~/.codex/skills/` |
 | Claude Code | `.claude/agents/` | `.claude/skills/` | `~/.claude/agents/` | `~/.claude/skills/` |
 | Antigravity | `.agents/agents/` | `.agents/skills/` | `~/.gemini/config/agents/` | `~/.gemini/antigravity-cli/skills/` |
-| Pi | `.pi/agents/` | `.agents/skills/` | `~/.pi/agent/agents/` | `~/.agents/skills/` |
+| Pi | `.pi/agents/` | `.pi/skills/` | `~/.pi/agent/agents/` | `~/.pi/agent/skills/` |
 
 Each adapter owns native file syntax, tool names, permissions, model fields, and
 effort fields. The portable role definitions remain client-independent.
+Antigravity keeps `.agents/` at project scope because Antigravity only
+discovers workspace customizations from `.agents/`.
 
 ## Run artifacts
 

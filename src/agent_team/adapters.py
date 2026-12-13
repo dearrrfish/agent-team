@@ -222,8 +222,6 @@ def _render_agent(target: str, role: RoleDefinition, profile: TargetProfile, pre
             f"`{'true' if review_cfg.re_review_on_advisory_fix else 'false'}`\n"
             f"- Repository review policy file: `{review_cfg.policy_file.as_posix()}`\n"
         )
-    if config is not None and config.dsh_compatibility:
-        instructions = asset_text("dsh", "agent-guidance.md").rstrip() + "\n\n" + instructions
     if target == "pi":
         subagent_only_extensions_line = ""
         if (
@@ -277,24 +275,29 @@ def _render_agent(target: str, role: RoleDefinition, profile: TargetProfile, pre
     })
 
 
+_CLI_WORKFLOW_SKILLS = ("team-coordinate", "team-ops", "team-plan", "team-review", "team-status", "team-workflow")
+_DSH_COMPATIBLE_SKILLS = (*_CLI_WORKFLOW_SKILLS, "team-docs")
+_STANDARD_ONLY_SKILLS = ("team-debug", "team-research")
+
+
 def load_skills(config: TeamConfig, root: Path) -> tuple[tuple[PurePosixPath, str], ...]:
-    return load_builtin_skills(dsh_compatibility=config.dsh_compatibility)
-
-
-def load_builtin_skills(*, dsh_compatibility: bool) -> tuple[tuple[PurePosixPath, str], ...]:
-    cli_workflows = ("team-coordinate", "team-ops", "team-plan", "team-review", "team-status", "team-workflow")
-    compatible = (*cli_workflows, "team-docs")
-    variant_root = ("dsh", "skills") if dsh_compatibility else ("skills",)
     files = {
-        PurePosixPath(skill, "SKILL.md"): asset_text(*variant_root, skill, "SKILL.md")
-        for skill in compatible
+        PurePosixPath(skill, "SKILL.md"): asset_text("skills", skill, "SKILL.md")
+        for skill in (*_DSH_COMPATIBLE_SKILLS, *_STANDARD_ONLY_SKILLS)
     }
-    for skill in ("team-debug", "team-research"):
+    return tuple(sorted(files.items()))
+
+
+def load_dsh_skills() -> tuple[tuple[PurePosixPath, str], ...]:
+    files = {
+        PurePosixPath(skill, "SKILL.md"): asset_text("dsh", "skills", skill, "SKILL.md")
+        for skill in _DSH_COMPATIBLE_SKILLS
+    }
+    for skill in _STANDARD_ONLY_SKILLS:
         files[PurePosixPath(skill, "SKILL.md")] = asset_text("skills", skill, "SKILL.md")
-    if dsh_compatibility:
-        for skill in cli_workflows:
-            reference = PurePosixPath(skill, "references", "agent-team-workflow.md")
-            files[reference] = asset_text("skills", *reference.parts)
+    for skill in _CLI_WORKFLOW_SKILLS:
+        reference = PurePosixPath(skill, "references", "agent-team-workflow.md")
+        files[reference] = asset_text("skills", *reference.parts)
     return tuple(sorted(files.items()))
 
 

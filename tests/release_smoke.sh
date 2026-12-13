@@ -16,6 +16,8 @@ cd "${smoke_root}/project"
 "${agent_team_bin}" init --scope user
 "${agent_team_bin}" install --scope user --target codex,claude,antigravity --apply
 "${agent_team_bin}" install --scope user --target codex,claude,antigravity --apply | grep -q "unchanged"
+test -f "${HOME}/.codex/skills/team-workflow/SKILL.md"
+test ! -e "${HOME}/.agents"
 test ! -e "${HOME}/.agent-team/runs"
 test ! -e "${HOME}/.agent-team/templates"
 test ! -e "${HOME}/.agent-team/backups"
@@ -47,5 +49,6 @@ done
 
 test -f .agent-team/install-state.json
 test -f dist/codex/.codex/agents/coordinator.toml
+test -f dist/codex/.codex/skills/team-workflow/SKILL.md
 test -f dist/claude/.claude/agents/coordinator.md
 test -f dist/antigravity/.agents/agents/coordinator/agent.md

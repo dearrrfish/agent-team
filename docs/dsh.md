@@ -5,37 +5,6 @@ starting at `0.3.0-alpha.1`. Use the native Team board to track shared work
 and native subagents to execute it. The lead assigns clear ownership, checks
 worker evidence, and integrates the result.
 
-## Install shared CLI skills for DSH use
-
-The optional CLI setting renders DSH guidance into existing client installs.
-To enable it for a project, add this to `.agent-team/team.toml`:
-
-```toml
-[compatibility]
-dsh = true
-```
-
-Preview and apply the update with the same target you already install for:
-
-```bash
-agent-team install --scope project --target codex --diff
-agent-team install --scope project --target codex --apply
-```
-
-For a user installation, put the setting in `~/.agent-team/team.toml` and use
-`--scope user`. A project can opt out of inherited compatibility with
-`dsh = false`. The setting controls rendering for the selected scope, including
-when preparing files from a shell outside DSH. Enabling it adds DSH guidance to
-agents and installs the compatible skills and their CLI workflow references.
-The supported target list stays the same.
-
-Managed files update in place. Edited or unmanaged files follow the installer's
-existing `--force` and backup rules. To restore standard agents and skills,
-set `dsh = false` and reinstall. Unused CLI workflow references remain on disk
-as stale managed files. A project skill can take precedence over the user copy
-in DSH. Refresh the applicable scope and verify the loaded source in a fresh
-session.
-
 ## Detect the current host
 
 `agent-team status --format json` reports `host` and `host_source` separately
@@ -44,9 +13,8 @@ nonempty `DSH_SESSION_ID`. Partial DSH markers report an unknown host. The
 report does not include the session ID. Client installation paths and
 `--target` do not change the host result.
 
-With compatibility enabled for the project, `agent-team dispatch` rejects
-execution in a detected DSH session before it loads a run or starts a runner.
-`--dry-run` still previews an explicit CLI
+`agent-team dispatch` rejects execution in a detected DSH session before it
+loads a run or starts a runner; `--dry-run` still previews an explicit CLI
 run. The shell markers protect against accidental dispatch and can be
 inherited by nested shells. Native DSH delegation belongs to the host.
 
@@ -68,13 +36,16 @@ them. For Desktop, initialize and quit the app before running the command
 with `--profile desktop`, then reopen it.
 
 Use a profile with native Team and subagent tools, then start a fresh session.
-The bundle makes shared skills such as `team-coordinate`
-available in Standard where the `skill` tool is mounted. A same-name project or
-user skill can take precedence. Use the bundle's `agent-team-coordinator`
-preset when you want supported worker preset selection. Standard uses its
-ordinary delegation tool, which omits `agent_preset` by default. To generate a
-standalone bundle for manual installation, use `agent-team dsh scaffold
---output ./dsh-role-presets` and follow the generated `README.md`.
+The bundle makes shared skills such as `team-coordinate` available in Standard
+where the `skill` tool is mounted. A same-name project or user skill can take
+precedence. Codex, Claude Code, Pi, and all user-scope client installs write to
+client-owned skill directories, so they do not shadow the DSH bundle via
+`~/.agents/skills/`; only project-scoped Antigravity still writes skills to
+`.agents/skills/`. Use the bundle's `agent-team-coordinator` preset when you
+want supported worker preset selection. Standard uses its ordinary delegation
+tool, which omits `agent_preset` by default. To generate a standalone bundle for
+manual installation, use `agent-team dsh scaffold --output ./dsh-role-presets`
+and follow the generated `README.md`.
 
 ## Set a worker's startup model
 
@@ -110,12 +81,9 @@ the profile settings. That copy keeps overriding later lower-layer changes
 until you use Clear again or edit the profile patch. The
 [feasibility study](dsh-dynamic-config.md) describes the underlying DSH APIs.
 
-The `team.toml` flag controls native client files. Preset deployment is a
-separate step in DSH. If `team-coordinate` or
-`team-workflow` still loads older guidance, check its source path. Rerun
-`agent-team install --scope user --target codex --apply` for a managed user
-copy, substituting the target originally installed. Use `--scope project` for
-a managed project copy. Update a hand-maintained copy at its source.
+If `team-coordinate` or `team-workflow` loads an older copy in DSH, check its
+source path and update or remove the overriding project or user copy under
+`.dsh/skills/` or `.agents/skills/`.
 
 ## Context management for role presets
 

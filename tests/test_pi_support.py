@@ -81,7 +81,8 @@ class PiSupportTests(unittest.TestCase):
         self.assertNotIn("worktree", explorer)
         self.assertIn("worktree isolation is unconfirmed", coordinator)
         self.assertIn("max", resolve_target_profile(config, "pi", self.project).effort_levels)
-        self.assertTrue(any(str(path).startswith(".agents/skills/") for path in output))
+        self.assertTrue(any(str(path).startswith(".pi/skills/") for path in output))
+        self.assertFalse(any(str(path).startswith(".agents/skills/") for path in output))
 
     def test_render_maps_only_confirmed_standard_web_and_subagent_tools(self):
         config = load_team_config(self.project)
@@ -299,7 +300,8 @@ class PiSupportTests(unittest.TestCase):
         with redirect_stdout(io.StringIO()):
             self.assertEqual(_install(self.project, args), 0)
         self.assertTrue((self.home / ".pi/agent/agents/coordinator.md").is_file())
-        self.assertTrue((self.home / ".agents/skills/team-workflow/SKILL.md").is_file())
+        self.assertTrue((self.home / ".pi/agent/skills/team-workflow/SKILL.md").is_file())
+        self.assertFalse((self.home / ".agents").exists())
 
     def test_doctor_reports_pi_version_and_plugin_limitations(self):
         self.settings(["npm:pi-subagents"])

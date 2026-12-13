@@ -106,7 +106,7 @@ output, so run generate explicitly when you want project ignore rules.
 Generated rules use wildcards across hidden native roots, matching builtin
 agent names and `team-*` skill directories, plus local workflow state and stock
 prompt paths. Skill rules match directories such as
-`.agents/skills/team-plan/SKILL.md`. Existing rules are preserved and rerunning
+`.codex/skills/team-plan/SKILL.md`. Existing rules are preserved and rerunning
 generation does not duplicate entries. Same-prefix authored native files can
 also match these patterns; use distinct names or an explicit Git negation rule
 when tracking them. Configured custom role and skill sources receive explicit
@@ -165,11 +165,6 @@ directive (`This protocol does not apply to subagents. You are a subagent and
 must not use AskHuman.`) into child prompt headers. This is a prompt instruction;
 it does not install AskHuman or block tool execution. Override the effective
 configuration per command via `agent-team dispatch --askhuman` or `--no-askhuman`.
-
-`[compatibility]` accepts `dsh` as a boolean, defaulting to `false`. Setting it
-adds DeepSeek Harness guidance to rendered skills and agents for existing
-native targets. Reinstall the selected scope to update managed files.
-[DeepSeek Harness setup](dsh.md)
 
 Paths retain the defining scope as described above and cannot escape it.
 
@@ -620,7 +615,8 @@ agent-team install --scope project --target pi --apply
 For user installation, initialize and enable Pi in `~/.agent-team/team.toml`,
 then use `agent-team install --scope user --target pi --apply`. Agent Markdown
 is written to `.pi/agents/` in project scope and `~/.pi/agent/agents/` in user
-scope. Skills share `.agents/skills/` with Codex. Frontmatter contains `name`,
+scope. Skills are written to `.pi/skills/` in project scope and
+`~/.pi/agent/skills/` in user scope. Frontmatter contains `name`,
 `description`, comma-separated `tools`, and `model: "provider/model:effort"`.
 The builtin profile maps semantic low/medium/high to Pi low/medium/high; custom
 Pi profiles may also declare off, minimal, xhigh, or max. All three builtin
@@ -634,9 +630,10 @@ including other targets in a comma-separated install. User scope reads only
 active project. The agent directory defaults to `~/.pi/agent` and discovery
 honors `PI_CODING_AGENT_DIR`. User installation rejects an override pointing
 elsewhere because the builtin destination is static; use offline `render` and
-copy the generated agents manually to a custom agent directory instead. Project
-installation keeps its project destination and may inspect the custom user agent
-directory. SDK-only agentDir overrides are not visible to this command.
+copy the generated agents and skills manually to a custom agent directory
+instead. Project installation keeps its project destination and may inspect the
+custom user agent directory. SDK-only agentDir overrides are not visible to
+this command.
 
 The scanner recognizes exact npm identities `pi-subagents`, `pi-agents-flow`,
 `pi-web-access`, and `@tylerho/pi-worktree`, optionally followed by `@version`

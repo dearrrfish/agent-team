@@ -311,6 +311,6 @@ def scan_pi_plugins(root: Path, scope: str = "project") -> PiPluginStatus:
 def require_pi_plugins(status: PiPluginStatus, scope: str) -> None:
     """Gate preview and apply before any native target writes."""
     if scope == "user" and agent_directory() != (Path.home() / ".pi/agent").resolve():
-        raise ValidationFailure([Diagnostic("PI_CODING_AGENT_DIR", "Custom Pi agent directories are supported for scanning, but user installation uses ~/.pi/agent/agents; unset the override or render and copy agents manually", code="pi-agent-directory")])
+        raise ValidationFailure([Diagnostic("PI_CODING_AGENT_DIR", "Custom Pi agent directories are supported for scanning, but user installation uses ~/.pi/agent/agents and ~/.pi/agent/skills; unset the override or render and copy files manually", code="pi-agent-directory")])
     if not status.has_subagent:
         raise ValidationFailure([*status.diagnostics, Diagnostic("pi", "Target pi requires a confirmed standard subagent declaration. Install manually: pi install npm:pi-subagents (recommended) or pi install npm:pi-agents-flow; then verify plugin loading in Pi", code="pi-missing-subagents")])

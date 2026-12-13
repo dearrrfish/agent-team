@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path, PurePosixPath
 from unittest.mock import patch
 
-from agent_team.adapters import render_target, write_rendered
+from agent_team.adapters import load_dsh_skills, render_target, write_rendered
 from agent_team.config import DEFAULT_TEAM_TOML, load_team_config
 from agent_team.diagnostics import ValidationFailure
 from agent_team.installer import install_files
@@ -56,7 +56,7 @@ class AdapterAndInstallerTests(unittest.TestCase):
                 second = render_target(target, config, root)
                 self.assertEqual(first, second)
                 self.assertEqual(len(first), 15)
-                self.assertNotRegex("\n".join(first.values()), r"DeepSeek Harness|\bDSH\b|dsh-delivery")
+                self.assertNotRegex("\n".join(first.values()), r"DeepSeek Harness|\bDSH\b")
 
             codex = render_target("codex", config, root)
             explorer = tomllib.loads(codex[next(path for path in codex if str(path).endswith("explorer.toml"))])
@@ -176,22 +176,24 @@ class AdapterAndInstallerTests(unittest.TestCase):
                 for path in antigravity_user
             ))
 
-    def test_dsh_compatibility_inherits_and_validates_as_boolean(self) -> None:
-        with self._project() as directory:
-            root = Path(directory)
-            user_config = Path.home() / ".agent-team/team.toml"
-            user_config.parent.mkdir()
-            user_config.write_text("[compatibility]\ndsh = true\n", encoding="utf-8")
-            self.assertTrue(load_team_config(root).dsh_compatibility)
-            project_config = root / ".agent-team/team.toml"
-            project_config.write_text("[compatibility]\ndsh = false\n", encoding="utf-8")
-            self.assertFalse(load_team_config(root).dsh_compatibility)
-            project_config.write_text('[compatibility]\ndsh = "true"\n', encoding="utf-8")
-            with self.assertRaises(ValidationFailure) as failure:
-                load_team_config(root)
-            self.assertIn("compatibility.dsh", str(failure.exception))
+            expected_skill_dirs = {
+                ("codex", "project"): ".codex/skills/",
+                ("codex", "user"): ".codex/skills/",
+                ("claude", "project"): ".claude/skills/",
+                ("claude", "user"): ".claude/skills/",
+                ("antigravity", "project"): ".agents/skills/",
+                ("antigravity", "user"): ".gemini/antigravity-cli/skills/",
+                ("pi", "project"): ".pi/skills/",
+                ("pi", "user"): ".pi/agent/skills/",
+            }
+            for (target, scope), skill_prefix in expected_skill_dirs.items():
+                with self.subTest(target=target, scope=scope):
+                    rendered = render_target(target, config, root, scope=scope)
+                    skill_paths = [str(path) for path in rendered if path.name == "SKILL.md"]
+                    self.assertEqual(len(skill_paths), 9)
+                    self.assertTrue(all(path.startswith(skill_prefix) for path in skill_paths), skill_paths)
 
-    def test_shared_skills_leave_dsh_orchestration_to_host(self) -> None:
+    def test_dsh_bundle_skills_remain_dedicated_and_leave_cli_renders_unchanged(self) -> None:
         reference = PurePosixPath("references/agent-team-workflow.md")
         cli_workflow = {
             "team-coordinate": "agent-team dispatch",
@@ -199,40 +201,20 @@ class AdapterAndInstallerTests(unittest.TestCase):
             "team-review": "agent-team run prepare-review",
             "team-workflow": "agent-team run init",
         }
-        with self._project() as directory:
-            root = Path(directory)
-            (root / ".agent-team/team.toml").write_text(
-                DEFAULT_TEAM_TOML + "\n[compatibility]\ndsh = true\n", encoding="utf-8",
-            )
-            config = load_team_config(root)
-            expected = {
-                name: asset_text("dsh", "skills", name, "SKILL.md") for name in cli_workflow
-            }
-            for target in ("codex", "claude", "antigravity", "pi"):
-                for scope in ("project", "user"):
-                    with self.subTest(target=target, scope=scope):
-                        rendered = render_target(target, config, root, scope=scope)
-                        self.assertEqual(len(rendered), 21)
-                        agents = [content for path, content in rendered.items() if "agents" in path.parts]
-                        self.assertEqual(len(agents), 6)
-                        self.assertTrue(all("# DeepSeek Harness native teams" in content for content in agents))
-                        for path, content in rendered.items():
-                            if path.name != "SKILL.md" or path.parent.name not in expected:
-                                continue
-                            name = path.parent.name
-                            self.assertEqual(content, expected[name])
-                            self.assertIn(f"({reference.as_posix()})", content)
-                            self.assertIn(cli_workflow[name], rendered[path.parent / reference])
-                        self.assertEqual(
-                            {path.parent.name for path in rendered if path.name == "SKILL.md"} & expected.keys(),
-                            expected.keys(),
-                        )
-
+        dsh_skills = dict(load_dsh_skills())
+        self.assertEqual(len(dsh_skills), 15)
+        expected = {
+            name: asset_text("dsh", "skills", name, "SKILL.md") for name in cli_workflow
+        }
         for name, content in expected.items():
             with self.subTest(skill=name):
+                skill_path = PurePosixPath(name, "SKILL.md")
+                ref_path = PurePosixPath(name, reference)
+                self.assertEqual(dsh_skills[skill_path], content)
                 self.assertIn("current host is known to be outside DSH", content)
-                self.assertNotIn("dsh-delivery", content)
                 self.assertNotIn(cli_workflow[name], content)
+                self.assertIn(f"({reference.as_posix()})", content)
+                self.assertIn(cli_workflow[name], dsh_skills[ref_path])
 
         coordination = expected["team-coordinate"]
         self.assertIn("agent_preset", coordination)
@@ -243,6 +225,14 @@ class AdapterAndInstallerTests(unittest.TestCase):
         self.assertIn("agent-team-reviewer", review)
         self.assertIn("native Team task ID", review)
         self.assertIn("review context that DSH or its preset supplies", review)
+
+        with self._project() as directory:
+            root = Path(directory)
+            config = load_team_config(root)
+            for target in ("codex", "claude", "antigravity", "pi"):
+                rendered = render_target(target, config, root)
+                self.assertEqual(len(rendered), 15)
+                self.assertFalse(any(path.name == "agent-team-workflow.md" for path in rendered))
 
     def test_render_applies_sparse_model_preset_overrides(self) -> None:
         config_text = DEFAULT_TEAM_TOML + '''

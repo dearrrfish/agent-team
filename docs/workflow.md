@@ -225,9 +225,11 @@ skills. Inspect each stale path and remove it manually only after confirming no
 other target still owns or uses it.
 
 Project and user installation paths follow each native client's discovery
-layout. In particular, Antigravity project agents/skills use `.agents/`, while
-user agents use `~/.gemini/config/agents/` and Antigravity CLI user skills use
-`~/.gemini/antigravity-cli/skills/`.
+layout. Codex, Claude Code, and Pi write skills to their client-owned
+directories (`.codex/skills/`, `.claude/skills/`, `.pi/skills/`, and
+`~/.pi/agent/skills/`). Antigravity project agents/skills still use `.agents/`,
+while its user agents use `~/.gemini/config/agents/` and Antigravity CLI user
+skills use `~/.gemini/antigravity-cli/skills/`.
 
 ### Native discovery prerequisites
 

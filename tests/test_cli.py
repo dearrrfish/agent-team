@@ -66,7 +66,7 @@ class CliTests(unittest.TestCase):
             check=False,
         )
 
-    def test_dsh_compatibility_updates_and_restores_managed_files(self) -> None:
+    def test_codex_install_uses_client_owned_skills_and_rejects_compatibility_section(self) -> None:
         for scope in ("project", "user"):
             with self.subTest(scope=scope), tempfile.TemporaryDirectory() as directory:
                 root = Path(directory)
@@ -78,31 +78,22 @@ class CliTests(unittest.TestCase):
                 args = ("install", "--scope", scope, "--target", "codex")
                 result = self._run(root, *args, "--apply", environment_overrides=session)
                 self.assertEqual(result.returncode, 0, result.stderr)
-                review = scope_root / ".agents/skills/team-review/SKILL.md"
-                reference = review.parent / "references/agent-team-workflow.md"
+                review = scope_root / ".codex/skills/team-review/SKILL.md"
                 agent = scope_root / ".codex/agents/reviewer.toml"
-                standard_config = config.read_text(encoding="utf-8")
-                standard_skill = review.read_bytes()
-                standard_agent = agent.read_bytes()
-                self.assertFalse(reference.exists())
-                config.write_text(standard_config + "\n[compatibility]\ndsh = true\n", encoding="utf-8")
+                self.assertTrue(review.is_file())
+                self.assertTrue(agent.is_file())
+                self.assertFalse((scope_root / ".agents").exists())
                 preview = self._run(root, *args, environment_overrides=session)
                 self.assertEqual(preview.returncode, 0, preview.stderr)
-                self.assertIn("update    .agents/skills/team-review/SKILL.md", preview.stdout)
-                self.assertIn("update    .codex/agents/reviewer.toml", preview.stdout)
-                self.assertEqual(review.read_bytes(), standard_skill)
-                self.assertEqual(agent.read_bytes(), standard_agent)
-                result = self._run(root, *args, "--apply", environment_overrides=session)
-                self.assertEqual(result.returncode, 0, result.stderr)
-                self.assertIn(b"DeepSeek Harness", review.read_bytes())
-                self.assertIn(b"DeepSeek Harness native teams", agent.read_bytes())
-                self.assertIn(b"agent-team run prepare-review", reference.read_bytes())
-                self.assertNotIn(b"DSH", reference.read_bytes())
-                config.write_text(standard_config + "\n[compatibility]\ndsh = false\n", encoding="utf-8")
-                result = self._run(root, *args, "--apply", environment_overrides=session)
-                self.assertEqual(result.returncode, 0, result.stderr)
-                self.assertEqual(review.read_bytes(), standard_skill)
-                self.assertEqual(agent.read_bytes(), standard_agent)
+                self.assertIn("unchanged .codex/skills/team-review/SKILL.md", preview.stdout)
+                self.assertIn("unchanged .codex/agents/reviewer.toml", preview.stdout)
+                config.write_text(
+                    config.read_text(encoding="utf-8") + "\n[compatibility]\ndsh = true\n",
+                    encoding="utf-8",
+                )
+                rejected = self._run(root, *args, environment_overrides=session)
+                self.assertEqual(rejected.returncode, 2)
+                self.assertIn("compatibility", rejected.stderr)
 
     def test_dsh_scaffold_is_explicit_and_preserves_conflicts(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
@@ -161,7 +152,6 @@ class CliTests(unittest.TestCase):
                     self.assertIn("headroomTokens: 8192\n                  maxTokens: 8192", compaction)
             self.assertNotIn("subagent_fork", patch_text)
             self.assertIn("id: agent-team-shared-skills", patch_text)
-            self.assertNotIn("dsh-delivery", patch_text)
             self.assertFalse((bundle / "spawn-binding.patch.yml").exists())
             for preset_tool in (
                 "'@deepseek-ai/dsh-skill-filesystem'",
@@ -222,7 +212,7 @@ function createHarness(config) {
   const registered = [
     'read', 'read_image', 'glob', 'grep', 'edit', 'write', shellTool, 'job_list', 'job_output', 'job_kill',
     'web_search', 'web_fetch', 'ask_user_question', 'skill', 'subagent', 'list_agents', 'send_message',
-    'wait_agent', 'team_task_create', 'delivery_status', 'structured_output', 'todo_write', 'apply_patch',
+    'wait_agent', 'team_task_create', 'other_plugin_tool', 'structured_output', 'todo_write', 'apply_patch',
     'custom_status', 'run_code',
   ];
   const denied = new Set();
@@ -280,7 +270,7 @@ const coord = createHarness({ role: 'coordinator' });
 assert.equal(coord.denied.has('team_task_create'), false);
 assert.equal(coord.denied.has('run_code'), false);
 assert.equal(coord.guard('team_task_create'), undefined);
-for (const tool of ['delivery_status', 'structured_output', 'todo_write', 'apply_patch']) {
+for (const tool of ['other_plugin_tool', 'structured_output', 'todo_write', 'apply_patch']) {
   assert.equal(coord.denied.has(tool), true, `coordinator should hide ${tool}`);
   assert.match(coord.guard(tool), /unavailable/);
 }
@@ -292,7 +282,7 @@ assert.equal(coord.guard('subagent', {}), undefined);
 
 for (const workerRole of ['explorer', 'design-agent', 'implementer', 'ops', 'reviewer']) {
   const worker = createHarness({ role: workerRole });
-  for (const tool of ['team_task_create', 'subagent', 'delivery_status', 'structured_output']) {
+  for (const tool of ['team_task_create', 'subagent', 'other_plugin_tool', 'structured_output']) {
     assert.equal(worker.denied.has(tool), true, `${workerRole} should hide ${tool}`);
     assert.match(worker.guard(tool), /unavailable/);
   }

@@ -2,9 +2,9 @@ schema_version = 1
 id = "codex"
 adapter = "codex"
 agent_destination = ".codex/agents"
-skill_destination = ".agents/skills"
+skill_destination = ".codex/skills"
 user_agent_destination = ".codex/agents"
-user_skill_destination = ".agents/skills"
+user_skill_destination = ".codex/skills"
 models_without_effort = []
 
 [features]

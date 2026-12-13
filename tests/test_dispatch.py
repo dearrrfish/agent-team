@@ -281,15 +281,7 @@ class TestDispatch(unittest.TestCase):
         self.assertTrue(data["report_path"].endswith("review.md"))
 
     def test_dsh_cli_dispatch_refuses_execution_before_loading_run(self) -> None:
-        team_toml = self.repo / ".agent-team/team.toml"
-        config = team_toml.read_text(encoding="utf-8")
         with patch.dict(os.environ, {"DSH_SHELL": "1", "DSH_SESSION_ID": "fixture-session"}):
-            disabled = self._run(
-                self.repo, "dispatch", "--slug", "missing-run", "--runner", "codex", "--format", "json",
-            )
-            self.assertEqual(disabled.returncode, 2)
-            self.assertNotIn("dsh-host", disabled.stderr)
-            team_toml.write_text(config + "\n[compatibility]\ndsh = true\n", encoding="utf-8")
             result = self._run(
                 self.repo, "dispatch", "--slug", "missing-run", "--runner", "codex",
                 "--worktree", "--format", "json",
