@@ -7,7 +7,7 @@ description: Coordinate bounded native subagents and integrate evidence-backed r
 
 ## DeepSeek Harness (DSH)
 
-Use `subagent` to start children. Use the native Team board for shared tasks
+Use the matching role tool to start children. Use the native Team board for shared tasks
 when the Team tools are available. Otherwise, keep scope and evidence in the
 delegation prompt and child result.
 Use `team_task_create` to record the goal, acceptance evidence, and dependency
@@ -15,22 +15,23 @@ IDs in `blocked_by`. Give each writer disjoint workspace-relative paths in
 `write_scopes` and use an empty scope for read-only work. Scope warnings are
 advisory. Sequence overlapping writers through dependencies.
 
-Set `agent_preset` on `subagent` when its enum offers the matching worker ID.
+| Role | Tool | Preset ID | Work |
+| --- | --- | --- | --- |
+| Explorer | `subagent_explorer` | `agent-team-explorer` | Read-only discovery |
+| Design agent | `subagent_design_agent` | `agent-team-design-agent` | Read-only design or requirements audit |
+| Implementer | `subagent_implementer` | `agent-team-implementer` | Bounded code and verification |
+| Ops | `subagent_ops` | `agent-team-ops` | Bounded packaging, CI, and operations |
+| Reviewer | `subagent_reviewer` | `agent-team-reviewer` | Independent read-only review |
 
-| Role | Preset ID | Work |
-| --- | --- | --- |
-| Explorer | `agent-team-explorer` | Read-only discovery |
-| Design agent | `agent-team-design-agent` | Read-only design or requirements audit |
-| Implementer | `agent-team-implementer` | Bounded code and verification |
-| Ops | `agent-team-ops` | Bounded packaging, CI, and operations |
-| Reviewer | `agent-team-reviewer` | Independent read-only review |
-
-Give each child a unique `name` and include the task ID, scope, checks, and
-expected evidence in its `prompt`. If the preset field or ID is unavailable,
-either keep the task local or, when the current tool permits it and the work
-can rely on prompt-level boundaries, spawn a generic child with the role and
-constraints in its prompt. Only rely on the worker preset's tool restrictions
-when it was selected successfully.
+Give each child a short `description` and a unique `name`. Include the task ID,
+scope, checks, and expected evidence in its `prompt`. The role tool selects the
+worker preset and applies the current Agent Teams route for that role when set.
+If the role tool is unavailable, use `subagent` with the matching `agent_preset`
+when its enum offers that ID. Native `subagent` also supports authorized
+per-call model selection for roles without an Agent Teams route. If it directs
+you to a role tool, use that tool. If neither path offers the preset, keep the
+task local or delegate to a generic child only when prompt-level boundaries
+suffice. Rely on worker tool restrictions only after selecting its preset.
 
 The coordinator uses `team_task_list` to find ready entries. The child uses
 `team_task_get` on the same board. If the task is ready and unowned, the child
@@ -42,8 +43,8 @@ revision and updates with `action: complete`. DSH sends the child result and
 evidence to the coordinator in its completion notice. On a revision conflict,
 reread the task before retrying. If the child lacks the update tool, the
 coordinator can own and update the task using the child's reported evidence.
-Creating or assigning a task leaves starting and messaging agents to `subagent`
-and `send_message`. The coordinator reviews the diff and runs relevant checks
+Creating or assigning a task leaves starting agents to the delegation tools
+and messaging them to `send_message`. The coordinator reviews the diff and runs relevant checks
 before integrating changes.
 
 Only when the current host is known to be outside DSH and the current workflow

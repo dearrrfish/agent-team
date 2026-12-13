@@ -647,7 +647,9 @@ def _render(root: Path, args: argparse.Namespace) -> int:
 def _dsh_bundle_files() -> dict[PurePosixPath, str]:
     paths = (
         "package.json", "cordis.patch.yml", "role-policy.js",
-        "README.md", "icon.svg", "locale/en.json", "locale/zh.json",
+        "routing-config.js", "routing-contract.js", "routing-tools.js", "routing-tui.js", "client.js",
+        "README.md", "README.zh.md", "docs/guide.md", "docs/guide.zh.md", "icon.svg", "preset.js", "locale/en.json", "locale/zh.json",
+        *(f"locale/presets/{role}/{lang}.json" for role in ROLE_IDS for lang in ("en", "zh")),
     )
     files = {PurePosixPath(path): asset_text("dsh", *PurePosixPath(path).parts) for path in paths}
     for path, content in load_builtin_skills(dsh_compatibility=True):

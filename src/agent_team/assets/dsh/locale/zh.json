@@ -1,6 +1,75 @@
 {
   "meta": {
     "title": "Agent Teams 角色预设",
-    "description": "提供六个角色预设和共享技能，指导 DeepSeek Harness 原生 Agent Teams 按角色派发任务。"
+    "description": "提供六个角色预设和共享技能，指导 DeepSeek Harness 原生 Agent Teams 按角色派发任务。",
+    "detail": "docs/guide.zh.md"
+  },
+  "routing": {
+    "title": "Agent Teams 角色预设",
+    "summary": "为每个派发角色选择提供方和模型。",
+    "explorer": "探索员",
+    "design-agent": "设计师",
+    "implementer": "实现者",
+    "ops": "运维",
+    "reviewer": "审阅者",
+    "provider": "提供方",
+    "model": "模型",
+    "reasoningEffort": "推理强度",
+    "defaultRoute": "DSH 默认路由",
+    "current": "当前已保存",
+    "clearPending": "应用时清除",
+    "apply": "应用",
+    "applying": "应用中…",
+    "saved": "路由已保存。",
+    "discard": "放弃编辑",
+    "review": "保留编辑并采用最新修订版",
+    "conflict": "编辑期间路由已更改。再次应用前，请比较草稿与当前已保存的路由。",
+    "failed": "无法保存路由，已保留你的编辑。",
+    "invalid": "请选择提供方和模型，或清除路由。",
+    "loading": "正在加载路由…",
+    "unavailable": "角色路由设置暂不可用。",
+    "readOnly": "角色路由设置为只读。",
+    "sessionRoute": "当前会话",
+    "modelDefault": "模型默认",
+    "selectOption": "请选择",
+    "routeMode": "模型路由",
+    "follow": "跟随默认路由",
+    "custom": "自定义路由",
+    "unsaved": "有未保存的更改",
+    "helpTitle": "如何使用角色路由",
+    "helpText": "在主会话选择协调员预设并启用团队模式。为各个工作角色设置自定义路由后应用更改。选择跟随默认路由会移除该角色的覆盖设置。更改对后续派发生效，已有工作成员保留原路由。",
+    "effortNone": "无",
+    "effortMinimal": "最低",
+    "effortLow": "低",
+    "effortMedium": "中",
+    "effortHigh": "高",
+    "effortXhigh": "超高",
+    "effortMax": "最高"
+  },
+  "presets": {
+    "agent-team-coordinator": {
+      "name": "协调员",
+      "description": "对齐目标与验收标准，委派任务并整合验证结果。"
+    },
+    "agent-team-explorer": {
+      "name": "探索员",
+      "description": "通过只读工具调查仓库行为和事实。"
+    },
+    "agent-team-design-agent": {
+      "name": "设计师",
+      "description": "提出架构方案，或独立审查需求与设计。"
+    },
+    "agent-team-implementer": {
+      "name": "实现者",
+      "description": "在指定范围内实现并验证改动。"
+    },
+    "agent-team-ops": {
+      "name": "运维",
+      "description": "处理指定范围内的打包、CI 和基础设施改动。"
+    },
+    "agent-team-reviewer": {
+      "name": "审阅者",
+      "description": "通过只读工具独立审阅指定的改动。"
+    }
   }
 }

@@ -1,6 +1,75 @@
 {
   "meta": {
-    "title": "Agent Teams role presets",
-    "description": "Adds six role presets and shared skills for role-based delegation with DeepSeek Harness Agent Teams."
+    "title": "Agent Teams Role Presets",
+    "description": "Adds six role presets and shared skills for role-based delegation with DeepSeek Harness Agent Teams.",
+    "detail": "docs/guide.md"
+  },
+  "routing": {
+    "title": "Agent Teams Role Presets",
+    "summary": "Choose a provider and model for each delegation role.",
+    "explorer": "Explorer",
+    "design-agent": "Design agent",
+    "implementer": "Implementer",
+    "ops": "Operations",
+    "reviewer": "Reviewer",
+    "provider": "Provider",
+    "model": "Model",
+    "reasoningEffort": "Reasoning effort",
+    "defaultRoute": "DSH default route",
+    "current": "Currently saved",
+    "clearPending": "Clear on apply",
+    "apply": "Apply",
+    "applying": "Applying…",
+    "saved": "Routes saved.",
+    "discard": "Discard edits",
+    "review": "Keep edits for the latest revision",
+    "conflict": "Routes changed while you were editing. Compare your draft with the currently saved routes before applying again.",
+    "failed": "Could not save routes. Your edits are still available.",
+    "invalid": "Choose both a provider and a model, or clear the route.",
+    "loading": "Loading routes…",
+    "unavailable": "Role routing settings are unavailable.",
+    "readOnly": "Role routing settings are read-only.",
+    "sessionRoute": "Current session",
+    "modelDefault": "Model default",
+    "selectOption": "Select an option",
+    "routeMode": "Model route",
+    "follow": "Follow default route",
+    "custom": "Custom route",
+    "unsaved": "Unsaved changes",
+    "helpTitle": "How to use role routing",
+    "helpText": "Choose the coordinator preset and enable Team mode in the root session. Set a custom route for each worker role, then apply your changes. Follow default route removes the role override. Changes affect subsequent delegations; existing workers keep their routes.",
+    "effortNone": "None",
+    "effortMinimal": "Minimal",
+    "effortLow": "Low",
+    "effortMedium": "Medium",
+    "effortHigh": "High",
+    "effortXhigh": "Extra high",
+    "effortMax": "Maximum"
+  },
+  "presets": {
+    "agent-team-coordinator": {
+      "name": "Coordinator",
+      "description": "Aligns scope, delegates bounded work, and integrates verified results."
+    },
+    "agent-team-explorer": {
+      "name": "Explorer",
+      "description": "Investigates repository behavior and factual questions with read-only tools."
+    },
+    "agent-team-design-agent": {
+      "name": "Design agent",
+      "description": "Proposes architecture or independently audits requirements and design."
+    },
+    "agent-team-implementer": {
+      "name": "Implementer",
+      "description": "Implements and verifies an assigned change within its approved scope."
+    },
+    "agent-team-ops": {
+      "name": "Operations",
+      "description": "Handles scoped packaging, CI, and infrastructure changes."
+    },
+    "agent-team-reviewer": {
+      "name": "Reviewer",
+      "description": "Reviews a supplied change using read-only tools."
+    }
   }
 }
