@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { runInNewContext } from 'node:vm';
 
 const assets = new URL('../../src/agent_team/assets/dsh/', import.meta.url);
@@ -10,6 +12,20 @@ const zh = JSON.parse(readFileSync(new URL('locale/zh.json', assets), 'utf8')).r
 const slot = 'plugins.row.config';
 const namespace = 'agent-team-routing';
 const packageName = '@local/agent-team-dsh-presets';
+
+test('each role resolves its preset and metadata without resolving a JavaScript icon', () => {
+  const resolve = createRequire(new URL('package.json', assets)).resolve;
+  for (const role of ['coordinator', 'explorer', 'design-agent', 'implementer', 'ops', 'reviewer']) {
+    const preset = `${packageName}/preset/${role}`;
+    assert.equal(resolve(preset), fileURLToPath(new URL('preset.js', assets)));
+    for (const language of ['en', 'zh']) {
+      const metadata = JSON.parse(readFileSync(resolve(`${preset}/locale/${language}.json`), 'utf8'));
+      assert.ok(metadata.meta.title);
+      assert.ok(metadata.meta.description);
+    }
+    assert.throws(() => resolve(`${preset}/icon`), { code: 'ERR_PACKAGE_PATH_NOT_EXPORTED' });
+  }
+});
 
 function harness({ writable = true, base = {}, user = {}, catalog, modelSelection } = {}) {
   const hooks = [];
