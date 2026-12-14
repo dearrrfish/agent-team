@@ -22,8 +22,9 @@ All notable changes to this project are documented here. The format follows
   obsolete section before validation; install the DSH profile bundle separately.
   Client skills now use client-owned directories; old managed skills are stale
   and retained for manual inspection and cleanup.
-- TUI routing edits in dsh-TUI 0.20.2 and 0.21.1 retry concurrent saves; avoid
-  simultaneous changes to the same role in one profile.
+- TUI routing edits in dsh-TUI 0.20.2 and 0.21.1 retry concurrent saves; in a
+  0.21.2 two-editor test, both saves succeeded and the later stale edit won.
+  Avoid simultaneous changes to the same role in one profile.
 - Claude Code is labeled experimental pending authenticated model-backed role
   selection; earlier release notes called it supported based on discovery and
   hooks. Native rendering accepts `skill_sources` but loads builtin skills only,

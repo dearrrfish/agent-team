@@ -83,8 +83,9 @@ an explicit worker preset and model for roles without a saved route.
 
 Web asks you to review your draft if a concurrent save changes the revision.
 dsh-TUI 0.20.2 and 0.21.1 automatically retry the same edit against the latest
-revision. Avoid concurrent edits to the same role in the same profile when
-using TUI.
+revision. In a 0.21.2 test with two editors changing the same role and profile,
+both saves succeeded and the later stale edit overwrote the first. Avoid
+concurrent edits to the same role in the same profile when using TUI.
 
 DSH checks provider availability, credentials, model IDs, and effort when it
 starts a worker. If a configured worker fails to start, correct or clear its
