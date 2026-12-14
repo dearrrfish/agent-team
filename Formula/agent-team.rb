@@ -3,8 +3,8 @@ class AgentTeam < Formula
 
   desc "Portable native agent-team workflow generator"
   homepage "https://github.com/dearrrfish/agent-team"
-  url "https://github.com/dearrrfish/agent-team/archive/refs/tags/v0.6.0.tar.gz"
-  sha256 "24db470d92f3155d33bcdcc13685aa19eb8a88aaa322d30c6dcb3682d974b460"
+  url "https://github.com/dearrrfish/agent-team/archive/refs/tags/v0.7.0.tar.gz"
+  sha256 "f8e53b4a670522587db23aed12b1171c9215f34bf446fd525893f170d8a355e4"
   license "MIT"
   head "https://github.com/dearrrfish/agent-team.git", branch: "main"
 
