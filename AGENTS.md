@@ -22,8 +22,9 @@ the effective configuration in `.agent-team/team.toml` and user defaults.
   are comma-separated; `--run <slug>` is supported only in project scope.
   Reinstall native output after changing its effective configuration.
 - User source paths are relative to `~/.agent-team`; project source paths are
-  relative to the project root. Named roles and skills resolve as whole
-  definitions with `project > user > builtin` priority. Native discovery rules
+  relative to the project root. Named roles resolve as whole definitions with
+  `project > user > builtin` priority. Native rendering loads builtin skills only;
+  `skill_sources` does not install custom skills. Native discovery rules
   remain client-specific; config isolation does not hide installed user agents.
 - Runs, templates, and backups remain project-scoped. Forced user replacement
   requires an initialized project for backup storage. Preserve durable run

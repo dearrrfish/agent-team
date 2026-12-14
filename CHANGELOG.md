@@ -6,7 +6,35 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-13
+
 ### Added
+
+- Native DeepSeek Harness Team presets and skills, profile bundle install and
+  update, per-role Web/TUI routing, and isolated context management for all six
+  presets. Routing affects the next worker; existing workers keep their route.
+- Cross-client `dispatch`, worktree inspection and cleanup, team `status`, and
+  optional AskHuman prompt guardrails for dispatched subagents.
+
+### Changed
+
+- Removed the former `[compatibility] dsh` configuration. Remove the entire
+  obsolete section before validation; install the DSH profile bundle separately.
+  Client skills now use client-owned directories; old managed skills are stale
+  and retained for manual inspection and cleanup.
+- TUI routing edits in dsh-TUI 0.20.2 and 0.21.1 retry concurrent saves; in a
+  0.21.2 two-editor test, both saves succeeded and the later stale edit won.
+  Avoid simultaneous changes to the same role in one profile.
+- Claude Code is labeled experimental pending authenticated model-backed role
+  selection; earlier release notes called it supported based on discovery and
+  hooks. Native rendering accepts `skill_sources` but loads builtin skills only,
+  as in v0.6.0; maintain custom skills in client discovery directories.
+
+### Fixed
+
+- Worktree cleanup dry runs no longer copy or overwrite run artifacts.
+
+### Preset additions
 
 - `--model-preset` on `install` and `render`, with `--preset` as an alias. It is
   mutually exclusive with `--run`, so one invocation can select any preset the
@@ -18,7 +46,7 @@ All notable changes to this project are documented here. The format follows
   `[model_presets.<target>] default_preset`, and in-place preset declaration
   through `[model_presets.<target>.<name>] template`.
 
-### Changed
+### Preset changes
 
 - Preset names are validated while resolving a target profile instead of while
   parsing configuration. `default_model_preset` and `[model_presets.<target>.*]`
@@ -233,7 +261,8 @@ All notable changes to this project are documented here. The format follows
 - Claude Code and Antigravity read-only roles omit shell access because those
   clients cannot guarantee a non-mutating command boundary in every parent mode.
 
-[Unreleased]: https://github.com/dearrrfish/agent-team/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/dearrrfish/agent-team/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/dearrrfish/agent-team/releases/tag/v0.7.0
 [0.6.0]: https://github.com/dearrrfish/agent-team/releases/tag/v0.6.0
 [0.5.1]: https://github.com/dearrrfish/agent-team/releases/tag/v0.5.1
 [0.5.0]: https://github.com/dearrrfish/agent-team/releases/tag/v0.5.0

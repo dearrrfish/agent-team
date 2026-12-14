@@ -32,9 +32,11 @@ ultimately pointing to the user configuration (`~/.agent-team/team.toml`) or
 packaged defaults if no user configuration exists. Running `agent-team init` in
 the project is therefore optional unless local overrides or project isolation are
 needed. Tables merge recursively; scalar values and arrays replace inherited values.
-Role and skill source lists are the exception for definition loading: each scope
+Role source lists are the exception for definition loading: each scope
 supplies its custom source layer, so ancestor and project sources overlay user
-definitions instead of discarding them. A target-profile reference selects a
+definitions instead of discarding them. `skill_sources` is accepted by the schema
+but native rendering and installation load only builtin skills; custom skill
+sources are not loaded. A target-profile reference selects a
 complete profile rather than merging profile files. Sparse model-preset overrides
 then update individual fields of that profile. A profile may declare presets
 beyond the builtin `economy`, `balanced`, and `quality` tiers;
@@ -61,13 +63,20 @@ workflow run directory always resolves inside the project. Its default is
 override `workflow.run_root`; even a user-scope value resolves relative to the
 active project root. Use the directory returned by `agent-team run init` for
 all artifacts of that run. Do not choose `docs/runs` unless explicitly requested
-or configured. Role and skill sources retain their original scope even when
-project settings override other fields.
+or configured. Role sources retain their original scope even when project
+settings override other fields.
 
-Named role and skill definitions use whole-definition replacement:
-builtin < user custom < project custom. Later custom sources in the same scope
-win by ID. Builtin markers do not reload defaults after custom definitions.
-Instructions and permissions are not concatenated across same-name definitions.
+Named role definitions use whole-definition replacement: builtin < user custom
+< project custom. Later custom sources in the same scope win by ID. Builtin
+markers do not reload defaults after custom definitions. Instructions and
+permissions are not concatenated across same-name definitions.
+
+This builtin-only native skill behavior also existed in v0.6.0. Preserve custom
+skill sources and copy or maintain them manually in each client's documented
+native skill directory, checking for existing files and discovery precedence
+beforehand. `skill_sources` does not install or migrate those files; it may be
+retained in configuration but should not be relied on for rendering. See the
+[client paths](../README.md#generated-native-files).
 
 Unknown keys, malformed values, unsafe paths, and policy violations are errors.
 Existing complete project configs remain valid and their explicit fields take
@@ -109,10 +118,8 @@ prompt paths. Skill rules match directories such as
 `.codex/skills/team-plan/SKILL.md`. Existing rules are preserved and rerunning
 generation does not duplicate entries. Same-prefix authored native files can
 also match these patterns; use distinct names or an explicit Git negation rule
-when tracking them. Configured custom role and skill sources receive explicit
-exceptions so
-those directories remain trackable even when their names match native output
-patterns. Target-profile sources remain trackable as well. Git ignores do not
+when tracking them. Review ignore rules for authored role, skill, and
+profile sources and add explicit exceptions where needed. Git ignores do not
 untrack committed files.
 
 Track `team.toml`, project instructions, and configured source definitions.
@@ -137,7 +144,8 @@ because that scope reads only the user configuration layer. Set
 Top-level fields identify the team, select `adaptive`, `solo`, `assisted`, or
 `team` as the default tier, choose a model preset (builtin `economy`,
 `balanced`, or `quality`, or any preset the target profiles define), enable
-native targets, and declare role and skill sources.
+native targets, and declare role sources. The accepted `skill_sources` field does
+not supply custom skills to native rendering or installation.
 
 `[workflow]` controls the contained run directory, review-cycle limit (1–5,
 default 3), deep-discovery default, worktree decision gate, worker-report

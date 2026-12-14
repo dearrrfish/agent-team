@@ -6,16 +6,16 @@ This project supports source/Nix releases from its canonical repository:
 ## 1. Prepare the release
 
 - Start from a clean `main` checkout.
-- Confirm `.local/dev/progress.md` has no unresolved release blocker other than
-  explicitly disclosed limitations.
+- Review outstanding release blockers and disclose any accepted limitations in
+  the release notes.
 - Update `CHANGELOG.md` and `docs/releases/<version>.md` with the release date,
   support status, verification evidence, and known limitations.
 - Keep the version synchronized in `pyproject.toml`, `flake.nix`,
-  `src/agent_team/__init__.py`, and the release-note heading.
+  `src/agent_team/version.py`, and the release-note heading.
 
 ```console
 rg -n '__version__|version =|agent-team v' \
-  pyproject.toml flake.nix src/agent_team/__init__.py docs/releases
+  pyproject.toml flake.nix src/agent_team/version.py docs/releases
 ```
 
 ## 2. Run release gates

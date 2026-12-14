@@ -1,7 +1,9 @@
 # DeepSeek Harness integration
 
 Agent Teams supplies role presets and skills for DeepSeek Harness (DSH) 0.3.x
-starting at `0.3.0-alpha.1`. Use the native Team board to track shared work
+with a declared minimum of `0.3.0-alpha.1`. The routing feasibility study used
+`0.3.0-alpha.1`; role context management was tested on `0.3.0-rc.1` and should
+not be assumed verified on alpha. Use the native Team board to track shared work
 and native subagents to execute it. The lead assigns clear ownership, checks
 worker evidence, and integrates the result.
 
@@ -17,6 +19,17 @@ report does not include the session ID. Client installation paths and
 loads a run or starts a runner; `--dry-run` still previews an explicit CLI
 run. The shell markers protect against accidental dispatch and can be
 inherited by nested shells. Native DSH delegation belongs to the host.
+
+## Upgrade from the former compatibility mode
+
+The `[compatibility]` section, including `dsh = true`, is no longer accepted.
+Remove that obsolete section from each affected user or project `team.toml`,
+then validate and reinstall the native clients you use. Install the DSH bundle
+separately as described below. Client skills now live in client-owned paths;
+previously managed skills under `.agents/skills/` are reported as stale and
+retained. Inspect ownership and contents before manually removing old copies:
+other clients or projects may still use them. A stale copy can override a DSH
+bundle skill. Preserve any local edits before cleanup.
 
 ## Deploy role presets
 
@@ -53,24 +66,26 @@ Install or update the bundle in each profile you use. For the native DSH
 backend in dsh-TUI, use `agent-team dsh update --profile dsh-tui`. Start a
 fresh session with the `agent-team-coordinator` preset after upgrading the bundle.
 
-- In Web, open **Plugins**, find **Agent Teams role presets**, and open
-  **Configure** on the routing row. Enter the provider ID, model ID, and
-  optional reasoning effort for a role, then save. Clear a role to restore
-  default routing.
-- In dsh-TUI, open `/settings` and select the **Role routing** tab. Enter
+- In Web, open **Agent Teams Role Presets** in Settings, or **Configure** on
+  the routing row under **Plugins**. Expand a role, choose **Custom route**,
+  select provider, model, and optional reasoning effort, then **Apply**. Choose
+  **Follow default route** and apply to remove an override.
+- In dsh-TUI, open `/settings` and select **Agent Teams Role Presets**. Enter
   `provider :: model` or `provider :: model :: effort` for a role. Submit an
   empty field to restore default routing.
 
-Each profile saves its own settings. The Coordinator's next delegation uses
-the saved route and existing workers keep their current model. The dedicated
-tools are `subagent_explorer`, `subagent_design_agent`, `subagent_implementer`,
+Each profile saves its own settings. For a role with a saved route, the
+Coordinator must use its dedicated `subagent_*` tool for the next delegation;
+existing workers keep their current model. The dedicated tools are
+`subagent_explorer`, `subagent_design_agent`, `subagent_implementer`,
 `subagent_ops`, and `subagent_reviewer`. The generic `subagent` tool still accepts
 an explicit worker preset and model for roles without a saved route.
 
 Web asks you to review your draft if a concurrent save changes the revision.
 dsh-TUI 0.20.2 and 0.21.1 automatically retry the same edit against the latest
-revision. Avoid concurrent edits to the same role in the same profile when
-using TUI.
+revision. In a 0.21.2 test with two editors changing the same role and profile,
+both saves succeeded and the later stale edit overwrote the first. Avoid
+concurrent edits to the same role in the same profile when using TUI.
 
 DSH checks provider availability, credentials, model IDs, and effort when it
 starts a worker. If a configured worker fails to start, correct or clear its
@@ -142,9 +157,10 @@ workflow when coordination warrants a shared task.
    Include dependencies in `blocked_by` and disjoint workspace-relative paths in
    `write_scopes`. An empty scope describes read-only work. Scope warnings are
    advisory. Order work with dependencies when writers touch the same paths.
-2. Start a child with `subagent` and give it a unique `name`. Put the task ID,
-   scope, checks, and acceptance criteria in its `prompt`. Choose `agent_preset`
-   from the tool's live enum based on the role below.
+2. Start a child with a unique `name`. For a configured worker route, use the
+   corresponding dedicated `subagent_*` tool; otherwise use that tool or
+   `subagent` with the matching `agent_preset` from its live enum. Put the task
+   ID, scope, checks, and acceptance criteria in its `prompt`.
 3. The child reads the task with `team_task_get`. If it is ready and unowned,
    the child claims it with `team_task_update` using `action: claim`, `task_id`,
    and the current `expected_revision`. The root can also reassign the task to

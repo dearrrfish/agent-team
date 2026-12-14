@@ -2,7 +2,9 @@
 
 Feasibility decision pack for configuring the Agent Teams presets from inside
 DSH instead of editing the bundle patch. Verified against DSH `0.3.0-alpha.1`
-and dsh-TUI `0.20.2`. No product change is implied by this document.
+and dsh-TUI `0.20.2`. This is a historical feasibility study; routing has since
+shipped. See [DSH integration](dsh.md#set-a-workers-startup-model) for current
+operation and limitations.
 
 ## Question
 
@@ -75,7 +77,7 @@ Enforcement was then tested separately: the same row registered a
   optional groups and pages. Arrays of objects cannot be edited there, so a
   per-role map must be a dict of scalar fields. `optionsSource: 'effort'` reads
   the current session's route, not each worker's route.
-- Web needs a `dsh.client` module; the repository ships none today.
+- Web needs a `dsh.client` module; the shipped bundle now includes one.
 - Values are per profile. Sharing one policy across `web` and `dsh-tui` needs a
   deliberate shared layer, not an automatic side effect.
 - `agent-team dsh install` defaults to `web`; the TUI profile is `dsh-tui`.

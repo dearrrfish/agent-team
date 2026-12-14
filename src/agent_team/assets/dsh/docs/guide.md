@@ -2,8 +2,10 @@
 
 This bundle provides six Agent Teams role presets, role routing, and shared
 skills for DSH 0.3.x starting at `0.3.0-alpha.1`. Use a profile with the agent
-preset registry and its native Team, delegation, and skill services. Keep the
-generated directory at a stable path when linking it as an installed bundle.
+preset registry and its native Team, delegation, and skill services. Routing
+feasibility was tested on DSH `0.3.0-alpha.1`; role context management was
+tested on `0.3.0-rc.1`. Keep the generated directory at a stable path when
+linking it as an installed bundle.
 
 | Preset | Tool access |
 | --- | --- |
@@ -45,8 +47,10 @@ delegation. If DSH rejects a route at worker startup, correct it or restore
 default routing by following the default in Web or using an empty value in TUI.
 Upgrading the bundle requires a fresh Coordinator session to load the new tools.
 
-dsh-TUI 0.20.2 and 0.21.1 retry settings edits after revision conflicts. Avoid
-concurrent edits to the same role in the same profile when using TUI.
+dsh-TUI 0.20.2 and 0.21.1 retry settings edits after revision conflicts. In a
+0.21.2 test with two editors changing the same role and profile, both saves
+succeeded and the later stale edit overwrote the first. Avoid concurrent edits
+to the same role in the same profile when using TUI.
 
 ## Context management for role presets
 

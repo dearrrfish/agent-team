@@ -161,11 +161,24 @@ class TestWorktrees(unittest.TestCase):
             ["git", "-C", str(self.repo), "worktree", "add", "-b", "branch-dry", str(wt_path)],
             check=True, capture_output=True
         )
+        main_run = self.repo / ".agent-team" / "runs" / "test-run"
+        main_run.mkdir(parents=True)
+        main_report = main_run / "report.md"
+        main_report.write_text("main evidence", encoding="utf-8")
+        wt_run = wt_path / ".agent-team" / "runs" / "test-run"
+        wt_run.mkdir(parents=True)
+        wt_report = wt_run / "report.md"
+        wt_report.write_text("newer worktree evidence", encoding="utf-8")
+        (wt_run / "new.md").write_text("new evidence", encoding="utf-8")
+        os.utime(main_report, (1, 1))
         info = [w for w in list_worktrees(self.repo) if w.path.name == "dry-run-wt"][0]
-        res = clean_worktree(self.repo, info, dry_run=True)
+        res = clean_worktree(self.repo, info, discard_changes=True, dry_run=True)
         self.assertTrue(res.success)
         self.assertEqual(res.action, "would-remove")
-        self.assertTrue(wt_path.exists())  # Must NOT be deleted in dry-run!
+        self.assertEqual(res.synced_files, [])
+        self.assertEqual(main_report.read_text(encoding="utf-8"), "main evidence")
+        self.assertFalse((main_run / "new.md").exists())
+        self.assertTrue(wt_path.exists())
 
     def test_cli_worktree_commands(self) -> None:
         # Initialize agent-team in this repo
