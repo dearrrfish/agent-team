@@ -18,10 +18,10 @@ coordination overhead out of small changes.
 > orchestrator. Codex, Claude Code, and Antigravity run their native
 > subagents; Pi requires a separately installed subagent extension.
 
-Linux users can run or install via Nix flakes. macOS users can install via
-Homebrew (`brew install dearrrfish/agent-team/agent-team`) or use the
-documented repository-source workflow below. There is no PyPI release or
-Darwin Nix package.
+Linux users can run or install via Nix flakes. macOS users can use the
+repository-source workflow below. A Homebrew formula is maintained in this
+repository, but the `dearrrfish/agent-team` tap is not currently published.
+There is no PyPI release or Darwin Nix package.
 
 ## What it provides
 
@@ -164,7 +164,7 @@ Rendering and validation do not require native clients to be installed.
 
 ## Support status
 
-| Target | Generate, install, and validate | Native discovery | Model-backed role selection | v0.1 status |
+| Target | Generate, install, and validate | Native discovery | Model-backed role selection | Status |
 | --- | --- | --- | --- | --- |
 | Codex | Verified | Verified | Verified | Supported |
 | Claude Code | Verified | Verified | Blocked on subscription/login validation | Experimental |
@@ -214,27 +214,10 @@ You can prefix any command with `nix run github:dearrrfish/agent-team --`
 instead of installing it. The remaining examples assume the profile
 installation and use the shorter `agent-team` command.
 
-### macOS: Homebrew and source installation
+### macOS: Source installation
 
-#### Option A: Install with Homebrew (recommended)
-
-Install [Homebrew and complete its shell setup](https://docs.brew.sh/Installation)
-if you have not already done so. Then install directly from the repository:
-
-```console
-brew install dearrrfish/agent-team/agent-team
-agent-team --version
-```
-
-Or tap the repository first:
-
-```console
-brew tap dearrrfish/agent-team
-brew install agent-team
-agent-team --version
-```
-
-#### Option B: Documented source installation
+The formula in this repository is release metadata; the Homebrew tap is not
+currently published. Use the source workflow until a tap is available.
 
 Alternatively, install from the canonical repository in an isolated Python
 environment:
@@ -651,6 +634,11 @@ needs native verification.
 ## Releases
 
 - [Changelog](CHANGELOG.md)
+- [v0.7.0 release notes](docs/releases/v0.7.0.md)
+- [v0.6.0 release notes](docs/releases/v0.6.0.md)
+- [v0.5.1 release notes](docs/releases/v0.5.1.md)
+- [v0.5.0 release notes](docs/releases/v0.5.0.md)
+- [v0.4.1 release notes](docs/releases/v0.4.1.md)
 - [v0.4.0 release notes](docs/releases/v0.4.0.md)
 - [v0.3.0 release notes](docs/releases/v0.3.0.md)
 - [v0.2.0 release notes](docs/releases/v0.2.0.md)

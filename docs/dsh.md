@@ -18,6 +18,17 @@ loads a run or starts a runner; `--dry-run` still previews an explicit CLI
 run. The shell markers protect against accidental dispatch and can be
 inherited by nested shells. Native DSH delegation belongs to the host.
 
+## Upgrade from the former compatibility mode
+
+The `[compatibility]` section, including `dsh = true`, is no longer accepted.
+Remove that obsolete section from each affected user or project `team.toml`,
+then validate and reinstall the native clients you use. Install the DSH bundle
+separately as described below. Client skills now live in client-owned paths;
+previously managed skills under `.agents/skills/` are reported as stale and
+retained. Inspect ownership and contents before manually removing old copies:
+other clients or projects may still use them. A stale copy can override a DSH
+bundle skill. Preserve any local edits before cleanup.
+
 ## Deploy role presets
 
 Install the bundled presets and skills into a DSH profile. After upgrading
