@@ -360,9 +360,11 @@ Worktree safety guarantees:
 - **Zero accidental data loss**: Worktrees with uncommitted changes (`DIRTY`) or
   unmerged commits ahead of the base branch (`AHEAD`) are strictly blocked from
   silent removal unless forced with `--discard-changes` or `--force`.
-- **Evidence preservation**: Prior to deleting any worktree, run artifacts in
-  `<worktree>/.agent-team/runs/` are automatically synchronized back to the main
-  repository.
+- **Run artifacts**: Before deletion, matching artifacts under
+  `<worktree>/.agent-team/runs/` are synchronized to the main repository unless
+  `--no-sync` is set. A source with an equal or newer modification time replaces
+  the destination, so inspect and back up conflicting evidence first. Dry runs
+  do not synchronize artifacts or remove worktrees.
 - **Git metadata self-consistency**: Cleans and prunes `.git/worktrees`
   metadata automatically.
 

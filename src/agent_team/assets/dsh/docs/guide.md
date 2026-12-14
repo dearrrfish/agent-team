@@ -2,8 +2,10 @@
 
 This bundle provides six Agent Teams role presets, role routing, and shared
 skills for DSH 0.3.x starting at `0.3.0-alpha.1`. Use a profile with the agent
-preset registry and its native Team, delegation, and skill services. Keep the
-generated directory at a stable path when linking it as an installed bundle.
+preset registry and its native Team, delegation, and skill services. Routing
+feasibility was tested on DSH `0.3.0-alpha.1`; role context management was
+tested on `0.3.0-rc.1`. Keep the generated directory at a stable path when
+linking it as an installed bundle.
 
 | Preset | Tool access |
 | --- | --- |

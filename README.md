@@ -156,8 +156,8 @@ This structure encodes seven operating principles:
 - At least one enabled native client for actually running the generated team
 
 Linux/Nix users also need Nix with flakes enabled for the packaged execution
-and development paths. macOS users can install via Homebrew or use Homebrew
-for Python and Git with the documented source-install workflow.
+and development paths. macOS source installation needs Python 3.11 or newer
+and Git; Homebrew is one optional way to obtain those prerequisites.
 
 Rendering and validation do not require native clients to be installed.
 `agent-team doctor` reports missing clients as warnings.
@@ -174,7 +174,10 @@ Rendering and validation do not require native clients to be installed.
 The Codex adapter has selected generated custom roles and applied their model,
 effort, and instructions in native runs. Claude Code has discovered all six
 generated roles, but its model-backed check requires an authenticated
-subscription. Antigravity generation and installation pass, but its CLI does
+subscription. The v0.6.0 release notes labeled Claude Code supported based on
+native discovery and hooks; the current experimental label reflects the still
+unverified authenticated model-backed role selection. Antigravity generation
+and installation pass, but its CLI does
 not currently expose a strict machine-readable agent listing; an invalid-agent
 probe fell back to the default agent instead of failing.
 
@@ -219,15 +222,15 @@ installation and use the shorter `agent-team` command.
 The formula in this repository is release metadata; the Homebrew tap is not
 currently published. Use the source workflow until a tap is available.
 
-Alternatively, install from the canonical repository in an isolated Python
-environment:
+Check your existing Python and Git installations:
 
 ```console
-brew install python git
-brew --version
 python3 --version
 git --version
 ```
+
+If needed, install them using your preferred macOS package source; Homebrew
+users can run `brew install python git`.
 
 Continue only when `python3 --version` reports Python 3.11 or newer. Then
 install from the canonical repository in an isolated environment:
@@ -242,10 +245,10 @@ agent-team --version
 ```
 
 In a new shell, return to the checkout and run `source .venv/bin/activate`
-before using `agent-team`. If Homebrew is unavailable, its shell setup is
-inactive, Python is older than 3.11, or Git is missing, correct that
-prerequisite before installing. If `agent-team` is not found, reactivate the
-environment, reinstall the local checkout, and repeat the version check.
+before using `agent-team`. If Python is older than 3.11 or Git is missing,
+install the missing prerequisite before proceeding. If `agent-team` is not
+found, reactivate the environment, reinstall the local checkout, and repeat the
+version check.
 
 Automated macOS-host tests are out of scope for this repository.
 Separately labeled manual macOS runs and feedback may inform final review
@@ -321,9 +324,11 @@ agent-team install --scope project --target codex --apply
 ```
 
 Commit `.agent-team/team.toml`, project instructions such as `AGENTS.md`, and
-custom role, skill, and target-profile sources. Keep generated native files,
-stock prompts, runs, and backups local. Source resolution follows
+custom role and target-profile sources. Keep generated native files,
+stock prompts, runs, and backups local. Role source resolution follows
 builtin < user < project; native same-name discovery rules vary by client.
+`skill_sources` is accepted but native rendering installs builtin skills only;
+maintain custom skills directly in client discovery directories.
 See [Configuration reference](docs/configuration.md) for sparse overrides and
 scope behavior.
 
@@ -579,8 +584,9 @@ other installed target still owns or uses them.
 ## Configuration and customization
 
 `.agent-team/team.toml` selects enabled targets, tier policy, model preset,
-review limits, deep-discovery behavior, role and skill sources, and install
-scope. Parsing is strict: unknown keys, unsafe paths, invalid enum values, and
+review limits, deep-discovery behavior, role sources, and install scope.
+`skill_sources` is accepted but does not load custom skills for native output.
+Parsing is strict: unknown keys, unsafe paths, invalid enum values, and
 cross-field policy violations fail validation.
 
 Projects may bind role routing to targets with `[roles.<id>.targets.<target>]`,

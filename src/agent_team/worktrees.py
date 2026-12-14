@@ -274,18 +274,17 @@ def clean_worktree(
             details=f"worktree is locked: {info.details} (use --force to unlock)",
         )
 
-    synced: list[Path] = []
-    if sync_artifacts and info.path.exists():
-        synced = sync_run_artifacts(info.path, repo_path, slug=info.associated_slug)
-
     if dry_run:
         return CleanResult(
             path=info.path,
             success=True,
             action="would-remove",
-            details=f"would clean {info.status.value} worktree (artifacts to sync: {len(synced)})",
-            synced_files=synced,
+            details=f"would clean {info.status.value} worktree (artifact sync {'enabled' if sync_artifacts else 'disabled'})",
         )
+
+    synced: list[Path] = []
+    if sync_artifacts and info.path.exists():
+        synced = sync_run_artifacts(info.path, repo_path, slug=info.associated_slug)
 
     # Prunable / missing directory: prune metadata directly
     if info.is_prunable or not info.path.exists():

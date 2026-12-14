@@ -6,8 +6,8 @@ This project supports source/Nix releases from its canonical repository:
 ## 1. Prepare the release
 
 - Start from a clean `main` checkout.
-- Confirm `.local/dev/progress.md` has no unresolved release blocker other than
-  explicitly disclosed limitations.
+- Review outstanding release blockers and disclose any accepted limitations in
+  the release notes.
 - Update `CHANGELOG.md` and `docs/releases/<version>.md` with the release date,
   support status, verification evidence, and known limitations.
 - Keep the version synchronized in `pyproject.toml`, `flake.nix`,
