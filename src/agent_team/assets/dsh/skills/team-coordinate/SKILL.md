@@ -32,7 +32,9 @@ investigation to `implementer` or `ops`—never to shell-less `explorer` or
 `reviewer`. Give workers bounded file/step targets and ask for concise evidence-backed
 reports. Do not pile new phases onto an already long worker via `send_message`; spawn
 a fresh child with a short handoff summary instead. Compact or start a fresh
-coordinator session between major phases.
+coordinator session between major phases, and run `/compact` before long user
+waits when context is already large so cache-TTL expiry does not re-bill a huge
+prompt.
 
 ### Async completion & waiting
 
