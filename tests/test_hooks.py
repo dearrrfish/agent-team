@@ -160,11 +160,24 @@ class HookTests(unittest.TestCase):
         self.assertIn("invalid session binding", context)
 
     def test_error_exit_codes(self):
+        environment = {
+            **os.environ,
+            "PYTHONPATH": str(Path(__file__).resolve().parent.parent / "src"),
+            "HOME": str(self.root / "isolated-home"),
+        }
         for action, extra, code in (("precompact", [], 1),
                                     ("precompact", ["--fail-closed"], 2),
                                     ("session-start", [], 0),
                                     ("session-start", ["--invalid"], 0)):
-            result = self.runner(self.root, "resume", "hook", action, *extra)
+            result = subprocess.run(
+                [sys.executable, "-m", "agent_team", "resume", "hook", action, *extra],
+                cwd=self.root,
+                env=environment,
+                input="",
+                text=True,
+                capture_output=True,
+                check=False,
+            )
             self.assertEqual(result.returncode, code, result.stderr)
             if action == "session-start":
                 self.assertIn("additionalContext", json.loads(result.stdout)["hookSpecificOutput"])
