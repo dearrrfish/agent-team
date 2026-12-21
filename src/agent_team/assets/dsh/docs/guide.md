@@ -55,16 +55,22 @@ to the same role in the same profile when using TUI.
 ## Context management for role presets
 
 Each role includes an isolated native compaction and tool-result-pruning group
-with `/compact`. DSH uses pressure-triggered pruning and summarization, with one
-overflow recovery retry. The bundle sets `thresholdRatio: 0.35` for
-`agent-team-coordinator`, `thresholdRatio: 0.6` for worker roles,
-`retainRatio: 0.12`, `headroomTokens: 8192`, and summary `maxTokens: 8192`. The
-session route supplies the summary model by default. For a 32,768-token window
-and 4,096-token request output reservation, pressure starts at 11,468 tokens for
-the coordinator and 19,660 tokens for workers, with 3,440 retained tail tokens.
-Tune these budgets for the actual model window and output reservation. Lowering
-the host's `spill-policy.maxInlineTokens` enables write-time truncation that
-helps preserve the prompt KV cache.
+with `/compact`, plus a preset-scoped `spill-policy` row. All thresholds and
+guardrails are editable live in **Agent Teams Role Presets** (Web Settings /
+Plugins Configure, or TUI `/settings`) under `guardrails`:
+
+- `coordinatorThresholdRatio`: `0.35`, `workerThresholdRatio`: `0.6`, `retainRatio`: `0.12`
+- `headroomTokens` / `maxTokens`: `8192`
+- `prunerThresholdChars` / `prunerHeadChars` / `prunerTailChars`: `8192` / `4096` / `1024`
+- `spillMaxInlineTokens`: `4000` (`0` disables preset-level truncation)
+- `minWaitTimeoutMs`: `120000` (`0` disables short `wait_agent` blocking)
+- `bypassAutoReviewForReadOnly`: `true` (downgrades read-only children from `auto` to `workspace-write`)
+
+For a 32,768-token window and 4,096-token request output reservation, pressure
+starts at 11,468 tokens for the coordinator and 19,660 tokens for workers, with
+3,440 retained tail tokens. If the host exposes writable volatile settings for
+`spill-policy`, `session-title-llm`, or `auto-review`, the page detects and
+shows them automatically.
 
 Use the DSH profile patch to edit the target role's complete plugin list.
 In the `compaction-basic` row, add an exact route override to its `config`.

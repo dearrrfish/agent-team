@@ -98,7 +98,7 @@ test('registration failures leave the Host activation running', () => {
   owner.unload();
 });
 
-test('registers a bilingual native settings page with one whole-route field per role', () => {
+test('registers a bilingual native settings page with route and guardrail fields', () => {
   const service = registry();
   const owner = host(service);
   const { section, ctx } = service.registrations[0];
@@ -108,14 +108,19 @@ test('registers a bilingual native settings page with one whole-route field per 
   assert.equal(section.page.id, ROUTING_NAMESPACE);
   assert.equal(section.page.title, 'Agent Teams Role Presets');
   assert.equal(section.page.descriptions.zh, 'Agent Teams 角色预设');
-  assert.deepEqual(section.fields.map(field => field.path), Object.keys(ROUTING_ROLES).map(role => ['routes', role]));
-  for (const field of section.fields) {
+  const routeFields = section.fields.filter(field => field.path[0] === 'routes');
+  const guardrailFields = section.fields.filter(field => field.path[0] === 'guardrails');
+  assert.deepEqual(routeFields.map(field => field.path), Object.keys(ROUTING_ROLES).map(role => ['routes', role]));
+  for (const field of routeFields) {
     assert.equal(field.kind, 'text');
     assert.match(field.descriptions.zh, /\p{Script=Han}/u);
     assert.match(field.hint, /Blank clears/);
     assert.match(field.hintDescriptions.zh, /留空清除/);
     assert.equal(field.optionsSource, undefined);
   }
+  assert.equal(guardrailFields.length, 11);
+  assert.ok(guardrailFields.some(field => field.path[1] === 'spillMaxInlineTokens' && field.kind === 'number'));
+  assert.ok(guardrailFields.some(field => field.path[1] === 'bypassAutoReviewForReadOnly' && field.kind === 'boolean'));
   owner.unload();
 });
 

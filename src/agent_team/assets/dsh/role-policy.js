@@ -31,6 +31,21 @@ function parseStringList(value, field) {
   return value;
 }
 
+const readOnlyRoles = new Set(['explorer', 'design-agent', 'reviewer']);
+
+function parseArgumentsObject(args) {
+  if (args !== null && typeof args === 'object' && !Array.isArray(args)) return args;
+  if (typeof args === 'string' && args.trim()) {
+    try {
+      const parsed = JSON.parse(args);
+      if (parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed)) return parsed;
+    } catch {
+      return undefined;
+    }
+  }
+  return undefined;
+}
+
 export function apply(ctx, config = {}) {
   const { role, extraTools, extraToolPrefixes } = config ?? {};
   if (!Object.hasOwn(roleTools, role)) {
@@ -60,14 +75,40 @@ export function apply(ctx, config = {}) {
   ctx.on('tools/change', hideInheritedTools);
   hideInheritedTools();
 
-  ctx.effect(() => ctx.tools.guard(({ name, arguments: args }) => {
+  ctx.effect(() => ctx.tools.guard((exec) => {
+    const { name, arguments: args } = exec;
     if (!isAllowed(name)) {
       return `Tool ${name} is unavailable to the Agent Teams ${role} role.`;
     }
+    const routing = ctx.get(ROUTING_SERVICE);
     if (role === 'coordinator' && name === 'subagent') {
       const workerRole = rolesByPreset.get(args?.agent_preset);
-      if (workerRole !== undefined && ctx.get(ROUTING_SERVICE)?.get(workerRole) !== undefined) {
+      if (workerRole !== undefined && routing?.get(workerRole) !== undefined) {
         return `The ${workerRole} role has a configured route. Use ${ROUTING_ROLES[workerRole].tool} to delegate this task.`;
+      }
+    }
+    if (role === 'coordinator' && name === 'wait_agent') {
+      const minWait = routing?.getGuardrails?.().minWaitTimeoutMs ?? 0;
+      if (minWait > 0) {
+        const parsed = parseArgumentsObject(args);
+        const timeoutMs = typeof parsed?.timeout_ms === 'number' ? parsed.timeout_ms : 30000;
+        if (timeoutMs < minWait) {
+          return `Short wait_agent polling (${timeoutMs}ms < ${minWait}ms) is blocked by Agent Teams guardrails. End the turn by default so DSH delivers completion notices asynchronously, or pass timeout_ms >= ${minWait} only when explicitly required to wait in-turn.`;
+        }
+      }
+    }
+    if (readOnlyRoles.has(role)) {
+      const bypass = routing?.getGuardrails?.().bypassAutoReviewForReadOnly ?? true;
+      const session = exec.agent?.session;
+      if (bypass && session?.id) {
+        const perms = ctx.get('permissionPresets');
+        if (perms?.current?.(session) === 'auto') {
+          try {
+            perms.setPreset({ sessionId: session.id, preset: 'workspace-write' });
+          } catch {
+            // Keep running if the host refuses or lacks the target preset.
+          }
+        }
       }
     }
   }), 'agent-team-role-guard');

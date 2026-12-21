@@ -200,3 +200,45 @@ test('patch mounts the Host line and scopes the tools to the Coordinator preset'
   }
   assert.equal(presets.slice(2).some(preset => preset.includes('/routing-tools')), false);
 });
+
+test('role-policy enforces wait_agent minWaitTimeoutMs and bypasses auto-review for read-only roles', () => {
+  const services = new Map();
+  const guards = [];
+  const switched = [];
+  let guardrails = { minWaitTimeoutMs: 120000, bypassAutoReviewForReadOnly: true };
+  services.set(ROUTING_SERVICE, {
+    get: () => undefined,
+    getGuardrails: () => guardrails,
+  });
+  services.set('permissionPresets', {
+    current: () => 'auto',
+    setPreset: req => switched.push(req),
+  });
+  const makeCtx = () => ({
+    get: name => services.get(name),
+    on() {},
+    effect: fn => fn(),
+    tools: {
+      getAll: () => [],
+      restrict() {},
+      guard: fn => { guards.push(fn); return () => {}; },
+    },
+  });
+
+  applyRolePolicy(makeCtx(), { role: 'coordinator' });
+  const coordGuard = guards.at(-1);
+  assert.match(coordGuard({ name: 'wait_agent', arguments: { timeout_ms: 55000 } }), /120000ms/);
+  assert.match(coordGuard({ name: 'wait_agent', arguments: '{}' }), /30000ms/);
+  assert.equal(coordGuard({ name: 'wait_agent', arguments: { timeout_ms: 300000 } }), undefined);
+  guardrails = { minWaitTimeoutMs: 0, bypassAutoReviewForReadOnly: true };
+  assert.equal(coordGuard({ name: 'wait_agent', arguments: { timeout_ms: 30000 } }), undefined);
+
+  applyRolePolicy(makeCtx(), { role: 'explorer' });
+  const explorerGuard = guards.at(-1);
+  assert.equal(explorerGuard({ name: 'read', arguments: {}, agent: { session: { id: 'child-1' } } }), undefined);
+  assert.deepEqual(switched, [{ sessionId: 'child-1', preset: 'workspace-write' }]);
+
+  guardrails = { minWaitTimeoutMs: 0, bypassAutoReviewForReadOnly: false };
+  explorerGuard({ name: 'read', arguments: {}, agent: { session: { id: 'child-2' } } });
+  assert.equal(switched.length, 1);
+});

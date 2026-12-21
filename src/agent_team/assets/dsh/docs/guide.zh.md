@@ -27,7 +27,16 @@ dsh-TUI 0.20.2 和 0.21.1 会在修订冲突后重试设置编辑。0.21.2 的�
 
 ## 角色预设的上下文管理
 
-每个角色都包含一个隔离的原生压缩与工具结果剪枝组，并提供 `/compact`。DSH 按压力触发剪枝和摘要，允许一次上下文溢出恢复重试。插件包将 `agent-team-coordinator` 的 `thresholdRatio` 设为 `0.35`，工作角色设为 `0.6`，所有角色 `retainRatio` 设为 `0.12`，`headroomTokens` 和摘要 `maxTokens` 设为 `8192`；摘要默认使用会话路由。在 32,768 token 窗口、4,096 token 输出预留下，协调员压力阈值为 11,468 token，工作角色为 19,660 token，尾部保留 3,440 token。请按实际模型窗口和输出预留调整预算；降低宿主 `spill-policy.maxInlineTokens` 可在写入时截断超大输出，有助于保护 prompt KV cache。
+每个角色都包含隔离的原生压缩与工具结果剪枝组（含 `/compact`）以及预设级 `spill-policy` 写入截断。所有阈值与护栏均可在 **Agent Teams 角色预设** 设置页（Web 设置 / 插件配置，或 TUI `/settings`）中实时修改：
+
+- `coordinatorThresholdRatio`: `0.35`、`workerThresholdRatio`: `0.6`、`retainRatio`: `0.12`
+- `headroomTokens` / `maxTokens`: `8192`
+- `prunerThresholdChars` / `prunerHeadChars` / `prunerTailChars`: `8192` / `4096` / `1024`
+- `spillMaxInlineTokens`: `4000`（设为 `0` 关闭预设级写入截断）
+- `minWaitTimeoutMs`: `120000`（设为 `0` 关闭 `wait_agent` 短轮询拦截）
+- `bypassAutoReviewForReadOnly`: `true`（启动只读子角色时将 `auto` 降为 `workspace-write`）
+
+在 32,768 token 窗口、4,096 token 输出预留下，协调员默认压力阈值为 11,468 token，工作角色为 19,660 token，尾部保留 3,440 token。当宿主为 `spill-policy`、`session-title-llm` 或 `auto-review` 暴露可写的 volatile 设置时，设置页会自动探测并显示。
 
 在 DSH 配置文件补丁中编辑目标角色的完整插件列表。在 `compaction-basic` 行向其 `config` 加入精确路由覆盖，并将示例提供方和模型替换为你的路由。
 

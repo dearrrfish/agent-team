@@ -6,6 +6,16 @@ export const name = ROUTING_NAMESPACE;
 export const Config = createRoutingConfig(z);
 
 export function apply(ctx, config) {
-  ctx.provide(ROUTING_SERVICE, createRoutingService(config.routes));
+  const listeners = new Set();
+  const subscribe = listener => {
+    listeners.add(listener);
+    return () => { listeners.delete(listener); };
+  };
+  ctx.on('loader/volatile-update', () => {
+    for (const listener of [...listeners]) {
+      listener();
+    }
+  });
+  ctx.provide(ROUTING_SERVICE, createRoutingService(config.routes, config.guardrails, subscribe));
   registerTuiRouting(ctx);
 }

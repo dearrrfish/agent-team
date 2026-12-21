@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  ROUTING_NAMESPACE, ROUTING_ROLES, ROUTING_SERVICE, createRoutingConfig, createRoutingService,
+  DEFAULT_GUARDRAILS, PRUNE_MARKER_LENGTH, ROUTING_NAMESPACE, ROUTING_ROLES, ROUTING_SERVICE,
+  createRoutingConfig, createRoutingService,
 } from '../../src/agent_team/assets/dsh/routing-contract.js';
 
 // Use the real Schemastery in the runtime probe. Here the schema factory can
@@ -12,6 +13,9 @@ function routingSchemaFixture(result = input => ({ value: input })) {
     return {
       type, dict, meta,
       pattern: pattern => schema(type, dict, { ...meta, pattern }),
+      step: step => schema(type, dict, { ...meta, step }),
+      min: min => schema(type, dict, { ...meta, min }),
+      max: max => schema(type, dict, { ...meta, max }),
       required: () => schema(type, dict, { ...meta, required: true }),
       default: value => schema(type, dict, { ...meta, default: value }),
       volatile: () => schema(type, dict, { ...meta, volatile: true }),
@@ -28,6 +32,8 @@ function routingSchemaFixture(result = input => ({ value: input })) {
   const config = createRoutingConfig({
     object: dict => schema('object', dict, { default: {} }),
     string: () => schema('string'),
+    number: () => schema('number'),
+    boolean: () => schema('boolean'),
   });
   return { config, inputs, validate: config['~standard'].validate };
 }
@@ -124,4 +130,37 @@ test('returns detached snapshots and reads the volatile routes on every lookup',
   assert.equal(snapshot.model, 'changed-by-consumer');
   current = {};
   assert.equal(service.get('explorer'), undefined);
+});
+
+test('declares volatile guardrails defaults, validates invariants, and notifies subscribers', () => {
+  const { config, validate } = routingSchemaFixture();
+  assert.deepEqual(config.dict.guardrails.meta, { default: {}, volatile: true });
+  assert.deepEqual(validate({ guardrails: { coordinatorThresholdRatio: 0.4, spillMaxInlineTokens: 0 } }), {
+    value: { guardrails: { coordinatorThresholdRatio: 0.4, spillMaxInlineTokens: 0 } },
+  });
+  assert.equal(validate({ guardrails: { retainRatio: 0.35 } }).issues?.[0].path.join('.'), 'guardrails.retainRatio');
+  assert.equal(validate({ guardrails: { prunerHeadChars: 8192 } }).issues?.[0].path.join('.'), 'guardrails.prunerThresholdChars');
+  assert.equal(validate({ guardrails: { minWaitTimeoutMs: 1.5 } }).issues?.[0].path.join('.'), 'guardrails.minWaitTimeoutMs');
+  assert.equal(validate({ guardrails: { bypassAutoReviewForReadOnly: 'yes' } }).issues?.[0].path.join('.'), 'guardrails.bypassAutoReviewForReadOnly');
+  assert.equal(validate({ guardrails: { unknownField: 1 } }).issues?.[0].path.join('.'), 'guardrails.unknownField');
+  assert.equal(PRUNE_MARKER_LENGTH, 38);
+
+  let currentGuardrails = { coordinatorThresholdRatio: 0.42 };
+  const listeners = new Set();
+  const service = createRoutingService(
+    { get: () => ({}) },
+    { get: () => currentGuardrails },
+    fn => { listeners.add(fn); return () => listeners.delete(fn); },
+  );
+  assert.equal(service.getGuardrails().coordinatorThresholdRatio, 0.42);
+  assert.equal(service.getGuardrails().workerThresholdRatio, DEFAULT_GUARDRAILS.workerThresholdRatio);
+  assert.ok(Object.isFrozen(service.getGuardrails()));
+
+  let seen = 0;
+  const off = service.subscribe(() => { seen += 1; });
+  for (const fn of listeners) fn();
+  assert.equal(seen, 1);
+  off();
+  for (const fn of listeners) fn();
+  assert.equal(seen, 1);
 });

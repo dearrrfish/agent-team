@@ -100,22 +100,31 @@ If `team-coordinate` or `team-workflow` loads an older copy in DSH, check its
 source path and update or remove the overriding project or user copy under
 `.dsh/skills/` or `.agents/skills/`.
 
-## Context management for role presets
+## Context management and guardrails for role presets
 
 Each of the six role presets includes a preset-local isolated DSH compaction
-and tool-result-pruning group, including `/compact`. Automatic compaction uses
-`thresholdRatio: 0.35` for `agent-team-coordinator`, `thresholdRatio: 0.6` for
-worker roles, and `retainRatio: 0.12` across all six presets; it prunes eligible
-tool results before summarizing when needed and allows one native
-context-overflow recovery retry. The bundle sets `headroomTokens` and summary
-`maxTokens` to 8192; the summary uses the session route by default. For a
-32,768-token window with a 4,096-token request output reservation, the pressure
-threshold is 11,468 tokens for `agent-team-coordinator` and 19,660 tokens for
-worker roles, with 3,440 retained tail tokens. Actual budgets depend on the
-routed model and its output reservation; small windows may require a smaller
-headroom and summary budget. The host's token meter and output spill policy
-remain in use; lowering the host's `spill-policy.maxInlineTokens` provides
-write-time truncation that helps preserve the prompt KV cache.
+and tool-result-pruning group (including `/compact`), plus an optional
+preset-scoped `spill-policy` row controlled from **Agent Teams Role Presets**
+Settings (Web **Settings** / **Plugins → Configure**, or TUI `/settings`).
+
+Default volatile guardrails (namespace `agent-team-routing`, field `guardrails`):
+
+- `coordinatorThresholdRatio`: `0.35` (worker roles: `workerThresholdRatio: 0.6`)
+- `retainRatio`: `0.12` (must remain below both thresholds)
+- `headroomTokens` / `maxTokens`: `8192`
+- `prunerThresholdChars` / `prunerHeadChars` / `prunerTailChars`: `8192` / `4096` / `1024`
+- `spillMaxInlineTokens`: `4000` (`0` removes the preset-scoped `spill-policy` row)
+- `minWaitTimeoutMs`: `120000` (`0` disables the `wait_agent` short-polling guard)
+- `bypassAutoReviewForReadOnly`: `true` (downgrades read-only child roles from `auto` to `workspace-write`)
+
+For a 32,768-token window with a 4,096-token request output reservation, the
+default pressure threshold is 11,468 tokens for `agent-team-coordinator` and
+19,660 tokens for worker roles, with 3,440 retained tail tokens. Actual budgets
+depend on the routed model and its output reservation; small windows may require
+smaller headroom and summary budgets. When the host exposes writable volatile
+settings for `spill-policy`, `session-title-llm`, or `auto-review`, the same
+Settings page automatically surfaces them; otherwise it quietly falls back to
+preset-level guardrails.
 
 To customize one role, edit its complete `config.plugins` in the DSH profile
 patch at `$DSH_HOME/profiles/<profile>/cordis.patch.yml` (default home `~/.dsh`).
