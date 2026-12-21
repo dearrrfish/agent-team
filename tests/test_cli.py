@@ -149,6 +149,9 @@ class CliTests(unittest.TestCase):
                     self.assertIn("isolate:\n              compaction: true\n              toolResultPruner: true", compaction)
                     for plugin in ("compaction-basic", "command-compact", "compaction-tool-result-pruner"):
                         self.assertIn(f"'@deepseek-ai/dsh-{plugin}'", compaction)
+                    expected_threshold = 0.35 if role == "coordinator" else 0.6
+                    self.assertIn(f"thresholdRatio: {expected_threshold}", compaction)
+                    self.assertIn("retainRatio: 0.12", compaction)
                     self.assertIn("headroomTokens: 8192\n                  maxTokens: 8192", compaction)
             self.assertNotIn("subagent_fork", patch_text)
             self.assertIn("id: agent-team-shared-skills", patch_text)

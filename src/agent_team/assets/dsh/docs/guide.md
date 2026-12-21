@@ -56,11 +56,15 @@ to the same role in the same profile when using TUI.
 
 Each role includes an isolated native compaction and tool-result-pruning group
 with `/compact`. DSH uses pressure-triggered pruning and summarization, with one
-overflow recovery retry. The bundle sets `headroomTokens: 8192` and summary
-`maxTokens: 8192`; native pressure and retention ratios are 0.8 and 0.16. The
+overflow recovery retry. The bundle sets `thresholdRatio: 0.35` for
+`agent-team-coordinator`, `thresholdRatio: 0.6` for worker roles,
+`retainRatio: 0.12`, `headroomTokens: 8192`, and summary `maxTokens: 8192`. The
 session route supplies the summary model by default. For a 32,768-token window
-and 4,096-token request output reservation, pressure starts at 20,480 tokens.
-Tune these budgets for the actual model window and output reservation.
+and 4,096-token request output reservation, pressure starts at 11,468 tokens for
+the coordinator and 19,660 tokens for workers, with 3,440 retained tail tokens.
+Tune these budgets for the actual model window and output reservation. Lowering
+the host's `spill-policy.maxInlineTokens` enables write-time truncation that
+helps preserve the prompt KV cache.
 
 Use the DSH profile patch to edit the target role's complete plugin list.
 In the `compaction-basic` row, add an exact route override to its `config`.

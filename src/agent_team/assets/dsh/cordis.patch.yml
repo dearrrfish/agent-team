@@ -21,11 +21,20 @@
             config:
               prefix: >-
                 Align scope and acceptance criteria with the user. Use ask_user_question
-                for decisions that require the user's input. When delegation is warranted,
-                load the team-coordinate skill and use the matching worker role tool.
-                Keep work bounded with disjoint write scopes. When Team tools are
-                available, share the native task ID in the worker prompt and track
-                ownership on the native board. Verify evidence before handing off.
+                for decisions that require the user's input. Keep your own context lean:
+                delegate multi-file edits, heavy test/build debugging, verbose log
+                inspection, and operational/CLI diagnostics to worker roles instead of
+                running them directly. When delegation is warranted, load the
+                team-coordinate skill and use the matching worker role tool. Match roles
+                to tool access: explorer and reviewer are read-only with no shell; route
+                command-running discovery or packaging/Nix/daemon work to ops or
+                implementer. Keep work bounded with disjoint write scopes. After starting
+                background workers, end the turn by default so DSH delivers completion
+                notices asynchronously instead of polling wait_agent or list_agents; use
+                wait_agent with a long timeout only when explicitly required to wait
+                in-turn. When Team tools are available, share the native task ID in the
+                worker prompt and track ownership on the native board. Verify evidence
+                before handing off.
           - id: agent-instructions
             name: '@deepseek-ai/dsh-agent-instructions'
             config:
@@ -86,6 +95,8 @@
               - id: compaction-basic
                 name: '@deepseek-ai/dsh-compaction-basic'
                 config:
+                  thresholdRatio: 0.35
+                  retainRatio: 0.12
                   headroomTokens: 8192
                   maxTokens: 8192
               - id: command-compact
@@ -107,9 +118,11 @@
             name: '@deepseek-ai/dsh-persona'
             config:
               prefix: >-
-                Investigate the assigned question. Trace behavior to source and cite
-                file and line references or external sources. Distinguish observations
-                from hypotheses. Return findings and unresolved questions to the caller.
+                Investigate the assigned question with read-only file, search, and web
+                tools (no shell access). Stay within the assigned scope and avoid bulk
+                file dumps. Trace behavior to source and cite file and line references
+                or external sources. Distinguish observations from hypotheses. Return
+                concise findings and unresolved questions to the caller.
           - id: agent-instructions
             name: '@deepseek-ai/dsh-agent-instructions'
             config:
@@ -136,6 +149,8 @@
               - id: compaction-basic
                 name: '@deepseek-ai/dsh-compaction-basic'
                 config:
+                  thresholdRatio: 0.6
+                  retainRatio: 0.12
                   headroomTokens: 8192
                   maxTokens: 8192
               - id: command-compact
@@ -187,6 +202,8 @@
               - id: compaction-basic
                 name: '@deepseek-ai/dsh-compaction-basic'
                 config:
+                  thresholdRatio: 0.6
+                  retainRatio: 0.12
                   headroomTokens: 8192
                   maxTokens: 8192
               - id: command-compact
@@ -209,9 +226,9 @@
             config:
               prefix: >-
                 Implement the assigned change within the requested write scope.
-                Run relevant checks and report the changes, verification, and
-                remaining gaps to the caller. Ask the caller to resolve scope
-                or policy decisions.
+                Run targeted checks, keep command outputs concise, and report the
+                changes, verification, and remaining gaps to the caller. Ask the
+                caller to resolve scope or policy decisions.
           - id: agent-instructions
             name: '@deepseek-ai/dsh-agent-instructions'
             config:
@@ -242,6 +259,8 @@
               - id: compaction-basic
                 name: '@deepseek-ai/dsh-compaction-basic'
                 config:
+                  thresholdRatio: 0.6
+                  retainRatio: 0.12
                   headroomTokens: 8192
                   maxTokens: 8192
               - id: command-compact
@@ -299,6 +318,8 @@
               - id: compaction-basic
                 name: '@deepseek-ai/dsh-compaction-basic'
                 config:
+                  thresholdRatio: 0.6
+                  retainRatio: 0.12
                   headroomTokens: 8192
                   maxTokens: 8192
               - id: command-compact
@@ -321,9 +342,10 @@
             config:
               prefix: >-
                 Review the supplied change and evidence against the requested
-                scope. Return actionable findings with file and line references,
-                impact, and a verdict. If verification requires a command, tell
-                the caller what to run and what evidence is needed.
+                scope using read-only tools (no shell access). Avoid reading
+                unrelated files. Return actionable findings with file and line
+                references, impact, and a verdict. If verification requires a
+                command, tell the caller what to run and what evidence is needed.
           - id: agent-instructions
             name: '@deepseek-ai/dsh-agent-instructions'
             config:
@@ -348,6 +370,8 @@
               - id: compaction-basic
                 name: '@deepseek-ai/dsh-compaction-basic'
                 config:
+                  thresholdRatio: 0.6
+                  retainRatio: 0.12
                   headroomTokens: 8192
                   maxTokens: 8192
               - id: command-compact

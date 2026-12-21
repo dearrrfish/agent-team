@@ -104,14 +104,18 @@ source path and update or remove the overriding project or user copy under
 
 Each of the six role presets includes a preset-local isolated DSH compaction
 and tool-result-pruning group, including `/compact`. Automatic compaction uses
-the native pressure threshold and retention ratios (0.8 and 0.16), prunes
-eligible tool results before summarizing when needed, and allows one native
+`thresholdRatio: 0.35` for `agent-team-coordinator`, `thresholdRatio: 0.6` for
+worker roles, and `retainRatio: 0.12` across all six presets; it prunes eligible
+tool results before summarizing when needed and allows one native
 context-overflow recovery retry. The bundle sets `headroomTokens` and summary
 `maxTokens` to 8192; the summary uses the session route by default. For a
 32,768-token window with a 4,096-token request output reservation, the pressure
-threshold is 20,480 tokens. Actual budgets depend on the routed model and its
-output reservation; small windows may require a smaller headroom and summary
-budget. The host's token meter and output spill policy remain in use.
+threshold is 11,468 tokens for `agent-team-coordinator` and 19,660 tokens for
+worker roles, with 3,440 retained tail tokens. Actual budgets depend on the
+routed model and its output reservation; small windows may require a smaller
+headroom and summary budget. The host's token meter and output spill policy
+remain in use; lowering the host's `spill-policy.maxInlineTokens` provides
+write-time truncation that helps preserve the prompt KV cache.
 
 To customize one role, edit its complete `config.plugins` in the DSH profile
 patch at `$DSH_HOME/profiles/<profile>/cordis.patch.yml` (default home `~/.dsh`).

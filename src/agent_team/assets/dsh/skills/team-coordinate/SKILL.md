@@ -15,13 +15,32 @@ IDs in `blocked_by`. Give each writer disjoint workspace-relative paths in
 `write_scopes` and use an empty scope for read-only work. Scope warnings are
 advisory. Sequence overlapping writers through dependencies.
 
-| Role | Tool | Preset ID | Work |
-| --- | --- | --- | --- |
-| Explorer | `subagent_explorer` | `agent-team-explorer` | Read-only discovery |
-| Design agent | `subagent_design_agent` | `agent-team-design-agent` | Read-only design or requirements audit |
-| Implementer | `subagent_implementer` | `agent-team-implementer` | Bounded code and verification |
-| Ops | `subagent_ops` | `agent-team-ops` | Bounded packaging, CI, and operations |
-| Reviewer | `subagent_reviewer` | `agent-team-reviewer` | Independent read-only review |
+| Role | Tool | Preset ID | Tools | Work |
+| --- | --- | --- | --- | --- |
+| Explorer | `subagent_explorer` | `agent-team-explorer` | Read, search, web (no shell) | Read-only discovery |
+| Design agent | `subagent_design_agent` | `agent-team-design-agent` | Read, search, web (no shell) | Read-only design or requirements audit |
+| Implementer | `subagent_implementer` | `agent-team-implementer` | Read, search, write, shell, jobs | Bounded code and verification |
+| Ops | `subagent_ops` | `agent-team-ops` | Read, search, write, shell, jobs, web | Bounded packaging, Nix, CI, daemon, and runtime diagnostics |
+| Reviewer | `subagent_reviewer` | `agent-team-reviewer` | Read, search (no shell) | Independent read-only review |
+
+### Context discipline & delegation boundaries
+
+Keep the coordinator context lean. Keep only trivial 1–2 file reads/edits or final
+integration checks local. Delegate multi-file implementation, iterative compile/test
+debugging, verbose log inspection, and shell-based runtime, Nix, or daemon
+investigation to `implementer` or `ops`—never to shell-less `explorer` or
+`reviewer`. Give workers bounded file/step targets and ask for concise evidence-backed
+reports. Do not pile new phases onto an already long worker via `send_message`; spawn
+a fresh child with a short handoff summary instead. Compact or start a fresh
+coordinator session between major phases.
+
+### Async completion & waiting
+
+DSH delivers child completion notices asynchronously. **By default, end the current
+turn after launching background workers** (when no independent local work remains)
+instead of calling `wait_agent` or polling `list_agents`. Only call `wait_agent` when
+explicitly instructed to wait in-turn, and pass a long timeout (for example,
+`timeout_ms: 300000`–`600000`) instead of 30–60s polling loops.
 
 Give each child a short `description` and a unique `name`. Include the task ID,
 scope, checks, and expected evidence in its `prompt`. The role tool selects the

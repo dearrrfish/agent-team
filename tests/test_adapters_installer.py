@@ -220,6 +220,9 @@ class AdapterAndInstallerTests(unittest.TestCase):
         self.assertIn("agent_preset", coordination)
         for role in ("explorer", "design-agent", "implementer", "ops", "reviewer"):
             self.assertIn(f"agent-team-{role}", coordination)
+        self.assertIn("end the current\nturn after launching background workers", coordination)
+        self.assertIn("no shell", coordination)
+        self.assertIn("30–60s polling loops", coordination)
 
         review = expected["team-review"]
         self.assertIn("agent-team-reviewer", review)

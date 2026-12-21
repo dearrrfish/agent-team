@@ -32,7 +32,7 @@ export function apply(ctx) {
   for (const [role, { preset, tool }] of Object.entries(ROUTING_ROLES)) {
     ctx.effect(() => ctx.tools.register({
       name: tool,
-      description: `Start an Agent Teams ${role} on a self-contained task. Returns its name for follow-up with send_message. DSH delivers the completion notice separately.`,
+      description: `Start an Agent Teams ${role} on a self-contained task. Returns its name for follow-up with send_message. DSH delivers the completion notice asynchronously; end the turn by default instead of polling wait_agent unless explicitly required to wait.`,
       parameters,
       output,
       host: 'independent',
